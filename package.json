@@ -3,6 +3,7 @@
   "version": "2.0.0",
   "description": "A local group chat with your own team of AI specialists, powered by Claude Code and Codex",
   "author": "Vugar Safarzada",
+  "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/vugarsafarzada/council.git" },
   "private": true,
   "type": "module",

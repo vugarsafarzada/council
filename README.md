@@ -130,6 +130,10 @@ Plain HTML, CSS and JavaScript in the browser, plain Node.js on the server, no d
 
 `npm run dev` restarts the server when the code changes.
 
+## Licence
+
+[MIT](LICENSE), © 2026 Vugar Safarzada. The icons and the typeface keep their own licences, see below.
+
 ## Credits
 
 Icons: [Lucide](https://lucide.dev) (ISC). Typeface: [Commissioner](https://github.com/kosbarts/Commissioner) (OFL). Their licences are in `public/`.

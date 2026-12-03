@@ -114,4 +114,6 @@ Yeni topic ekranında və ya sağdakı paneldə **Qovluq qoş** düyməsini bas�
 
 Ayarlar (mühit dəyişənləri): `PORT`, `COUNCIL_USER` (ad soruşulmasın deyə əvvəlcədən adınız), `COUNCIL_DATA`, `COUNCIL_SKILLS`, `COUNCIL_CHROME`.
 
-İkonlar: Lucide (ISC). Şrift: Commissioner (OFL).
+## Lisenziya
+
+[MIT](LICENSE), © 2026 Vugar Safarzada. Kodu sərbəst istifadə etmək, dəyişmək və yaymaq olar, müəllif qeydi saxlanmalıdır. İkonlar və şrift öz lisenziyası ilədir: Lucide (ISC), Commissioner (OFL).
