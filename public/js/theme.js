@@ -8,7 +8,7 @@
     const dark = saved === 'dark' || (saved !== 'light' && system.matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = dark ? '#272422' : '#f6f2ea';
+    if (meta) meta.content = dark ? '#171718' : '#eceaea';
   };
   window.councilTheme = {
     get: () => (['light', 'dark'].includes(read()) ? read() : 'system'),

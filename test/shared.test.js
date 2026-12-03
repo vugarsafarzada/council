@@ -75,10 +75,10 @@ test('portraits keep only allowed shapes and palette colours', () => {
   const ok = cleanSvg(`<?xml version="1.0"?><svg viewBox="0 0 96 96" width="500" onload="alert(1)">${body}</svg>`);
   assert.match(ok, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 96 96">/);
   assert.doesNotMatch(ok, /onload|500|red|#fff"/);
-  assert.match(ok, /fill="#f6f2ea"/);
+  assert.match(ok, /fill="#f7f4f3"/);
   for (const bad of [`<svg viewBox="0 0 96 96">${body}<script>1</script></svg>`, `<svg viewBox="0 0 96 96">${body}`, `<svg viewBox="0 0 96 96">${body}<image href="http://x"/></svg>`, `<svg viewBox="0 0 96 96">${body}</svg>tail`, 'x']) assert.equal(cleanSvg(bad), null, bad.slice(-40));
   assert.doesNotMatch(cleanSvg(`<svg viewBox="0 0 96 96">${body}<path d="M0 0" fill="url(http://evil)" clip-path="url(http://evil)"/></svg>`), /evil/);
-  assert.equal(snapColor('rgb(255, 255, 255)'), '#f6f2ea');
+  assert.equal(snapColor('rgb(255, 255, 255)'), '#f7f4f3');
 });
 
 test('command lines are split like a shell does', () => {

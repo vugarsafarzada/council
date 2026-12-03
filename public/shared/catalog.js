@@ -96,9 +96,8 @@ export const REACTIONS = [
 
 export const MAX_AGENTS = 8;
 export const MAX_SKILLS = 6;
-/** Paper, ink, green, mint. Portraits also get a shade of paper (ink mixed in), because a face needs a shadow. */
-export const PALETTE = ['#f6f2ea', '#1c1917', '#1f6b4a', '#6fcf9f'];
-export const PORTRAIT_PALETTE = [...PALETTE, '#dad6cf'];
+/** Ink, steel, paper, amber, lemon, and a light steel for the shadows of faces. Portraits are drawn in these colours. */
+export const PALETTE = ['#080708', '#b2b6bd', '#f7f4f3', '#fdc600', '#ffe831', '#d4d5d8'];
 
 /** Icons that can stand for a profession. Every one of them is in public/icons.svg. */
 export const SPECIALTY_ICONS = `anchor atom baby banknote bike bird bone book-open bot box brain brain-circuit briefcase bug building-2 calendar-check camera car cat chart-column chart-line
