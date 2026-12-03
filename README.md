@@ -1,0 +1,117 @@
+# Council
+
+English | [Azərbaycanca](README.az.md)
+
+A group chat with your own team of AI specialists. You sit at the head of the table, everyone else is a subagent with its own profession, model, skills and character. They read each other, disagree, hand questions over and send you sketches and documents.
+
+It runs on your computer, on top of the Claude Code or Codex you already use. There is no account to create, no API key to paste and nothing to install with npm.
+
+Made by Vugar Safarzada.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/chat-dark.png">
+  <img alt="Three specialists discuss a coffee brand, one of them sends a sketch of the label" src="docs/chat.png">
+</picture>
+
+## Run it
+
+You need:
+- [Node.js](https://nodejs.org) 22 or newer
+- At least one of these, signed in: [Claude Code](https://code.claude.com/docs) or [Codex](https://developers.openai.com/codex). Agents run on your own subscription, and every answer counts towards its limit.
+
+```bash
+# Install one of them or both, then start it once and sign in
+npm install -g @anthropic-ai/claude-code
+claude
+
+npm install -g @openai/codex
+codex
+
+# Council
+git clone https://github.com/vugarsafarzada/council.git
+cd council
+npm start
+```
+
+Open http://localhost:4950. On the first start it asks for your name, because agents will use it. You can change it later at the bottom of the sidebar.
+
+The server runs as long as the terminal is open. Stop it with Ctrl+C. To update, run `git pull` and start it again.
+
+Optional tools:
+- Google Chrome, Edge, Brave or Chromium, so agents can make PDFs. Without one, documents arrive as `.md`.
+- ffmpeg, so agents can look at videos as nine frames.
+- poppler, so Codex agents can read PDFs.
+
+Tested on macOS. It should work on Linux. Windows has not been tested.
+
+## First steps
+
+1. Press **New topic**, give it a name and choose who sits at the table. There are 24 specialties, and you can create your own from a description.
+2. Each member finds skills that fit its profession, then the chat opens.
+3. Write to everyone, or address people:
+
+| You write | What happens |
+| --- | --- |
+| A plain message | Every member looks at it and speaks, reacts or stays silent |
+| `@Maya` | Everyone sees it, only Maya answers |
+| `@all` | Every member answers |
+| `#Topic name` | Opens the conversation of another topic to this table, up to that moment |
+
+![Choosing who sits at the table](docs/new-topic.png)
+
+## What it can do
+
+- **Claude and Codex at one table.** Every agent has its own provider, model and effort, and you can change them at any time.
+- **One by one or in parallel.** One by one, each member hears the previous one. In parallel, everyone answers at once and reacts in the next round. Depth sets the number of rounds: 1, 2 or 4.
+- **Files both ways.** Drop, pick or paste images, PDFs, audio and video. Agents send PDFs, drawings and media from the web. They cannot hear audio.
+- **Separate rooms.** An agent in two topics does not carry anything from one to the other unless you open it with `#`. When you add someone to a running topic, you decide whether they see the earlier history.
+- **Skills.** Agents reuse what is in `skills/`, download from [skills.sh](https://skills.sh), or write their own. You can also paste a GitHub, skills.sh or `.md` link.
+- **MCP servers.** Connect one to a single agent by address or by command, and test it on the spot.
+- **Portraits, custom instructions and temperaments** for each agent.
+- **Azerbaijani, English and Russian** interface, light and dark themes, phone layout. Agents start in the interface language and follow you when you switch.
+
+![The page of one agent](docs/agent.png)
+
+## Privacy and safety
+
+- The server only accepts connections from your own computer. Your conversations go to Anthropic or OpenAI through the tool you signed in to, and nowhere else by design. Agents can also search the web, and skill searches go to skills.sh.
+- Agents have no terminal. Each one can read only the messages and files it is allowed to see, plus its own skills.
+- Only text files are kept from downloaded skills, never scripts.
+- Keys of MCP servers are stored unencrypted in `data/agents/`, readable only by your user account, and are not sent back to the browser.
+- An MCP server runs with your permissions and its agent uses it without asking each time. One with access to files can also read other topics. Connect only servers you know.
+- Codex agents also see your `~/.codex/AGENTS.md`.
+
+## Settings
+
+Set these as environment variables, for example `PORT=4800 npm start`.
+
+| Variable | Meaning |
+| --- | --- |
+| `PORT` | Port of the server, 4950 by default |
+| `COUNCIL_USER` | Your name, so it is not asked for |
+| `COUNCIL_DATA` | Folder for agents, topics and files, `data/` by default |
+| `COUNCIL_SKILLS` | Folder for skills, `skills/` by default |
+| `COUNCIL_CLAUDE`, `COUNCIL_CODEX`, `COUNCIL_CHROME` | Paths to the programs, if they are not found |
+
+## If something does not work
+
+- **"Port 4950 is busy"**: Council is probably already running, so just open the page. Otherwise choose another port.
+- **"Claude Code: not found"** in the terminal: the `claude` or `codex` command is missing. One of them is enough.
+- **An agent cannot answer**: the note in the chat says why, usually a missing sign-in or a reached limit. Fix it and press **Try again**.
+
+## For developers
+
+Plain HTML, CSS and JavaScript in the browser, plain Node.js on the server, no dependencies and no build step.
+
+| Path | Content |
+| --- | --- |
+| `public/` | The interface. Texts in all languages are in `public/js/strings.js` |
+| `server.js`, `lib/` | Server, turn taking, Claude and Codex engines, skills, MCP and files |
+| `data/`, `skills/` | Created on your computer, never committed |
+| `test/` | `npm test` |
+
+`npm run dev` restarts the server when the code changes.
+
+## Credits
+
+Icons: [Lucide](https://lucide.dev) (ISC). Typeface: [Commissioner](https://github.com/kosbarts/Commissioner) (OFL). Their licences are in `public/`.

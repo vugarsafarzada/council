@@ -1,0 +1,100 @@
+# Council
+
+[English](README.md) | Azərbaycanca
+
+![Council çatı](docs/chat.png)
+
+İxtisaslaşmış subagentlərlə qrup çatı. Masanın başında siz oturursunuz, qalan üzvlər yaratdığınız subagentlərdir.
+
+Müəllif: Vugar Safarzada
+
+## İşə salmaq
+
+Lazım olanlar:
+- [Node.js](https://nodejs.org) 22 və ya yeni
+- Ən azı biri, hesabınıza daxil olmuş vəziyyətdə: [Claude Code](https://code.claude.com/docs) və ya [Codex](https://developers.openai.com/codex). Agentlər sizin abunəliyinizlə işləyir, hər cavab onun limitindən gedir.
+
+```bash
+# Bunlardan birini və ya hər ikisini quraşdırın, sonra bir dəfə işə salıb hesabınıza daxil olun
+npm install -g @anthropic-ai/claude-code
+claude
+
+npm install -g @openai/codex
+codex
+
+# Council
+git clone https://github.com/vugarsafarzada/council.git
+cd council
+npm start
+```
+
+Sonra http://localhost:4950 ünvanını açın. `npm install` lazım deyil, kənar paket yoxdur. İlk açılışda adınızı soruşur, agentlər sizə belə müraciət edəcək. Adı sonra sidebar-ın altından dəyişmək olur.
+
+Server terminal açıq olduqca işləyir, Ctrl+C ilə dayanır. Yeniləmək üçün: `git pull`, sonra yenidən `npm start`.
+
+İstəyə bağlı:
+- Google Chrome, Edge, Brave və ya Chromium: agentlərin PDF hazırlaması üçün. Yoxdursa, sənəd `.md` kimi gəlir.
+- ffmpeg: agentlər videonu 9 kadr kimi görür.
+- poppler: Codex agentləri PDF oxuyur.
+
+macOS-da sınanıb. Linux-da da işləməlidir, Windows yoxlanmayıb.
+
+## Subagentlər
+
+Subagent topicdən ayrı yaşayır və bir neçə topicə qoşula bilər. Adına, şəklinə və ya masadakı yerinə klik edəndə səhifəsi açılır:
+- **Model:** Claude və ya Codex, model, effort. İstənilən vaxt dəyişir, növbəti mesajdan işləyir.
+- **Portret:** yaradılanda agentin öz modeli SVG çəkir. Öz şəklinizi yükləyə və ya yenidən çəkdirə bilərsiniz.
+- **Xüsusi təlimat:** yalnız bu agent görür, bütün topiclərdə işləyir.
+- **Skilllər:** əvvəl `skills/` qovluğu, sonra [skills.sh](https://skills.sh) kataloqu yoxlanır, uyğunu yoxdursa agent özü yazır. Səhifədən seçmək və çıxarmaq olur.
+- **Yeni ixtisas:** ixtisas siyahısının başındakı "Yeni ixtisas yarat" ilə ad və təsvir verirsiniz. AI ikon seçir, qısa izahı üç dildə yazır, skill tapır və ya yazır. İxtisas `data/specialties.json` faylında qalır və hər yerdə seçilir. Təsvirinizi bu ixtisasda olan agent də görür. Qələm düyməsi ilə redaktə olunur: ad, təsvir, ikon, qısa izah və skilllər əl ilə, ya da AI yeni təsvirə görə. Dəyişiklik həmin ixtisasdakı agentlərə də keçir, skillləri isə yalnız siz onları ayrıca dəyişməmisinizsə. Silinən ixtisasın agentləri və skillləri qalır.
+- **Linkdən skill:** "Skillləri seç" pəncərəsində linki yapışdırın. GitHub (qovluq, `SKILL.md` və ya bütöv repo), skills.sh, birbaşa `.md` faylı və `npx skills add ...` sətri tanınır. Repoda bir neçə skill varsa, hansıları istədiyinizi soruşur. Yüklənən skill bütün agentlər üçün siyahıda qalır, yeni agent və yeni topic yaradanda da seçilir. Eyni linki yenidən yapışdırmaq skilli yeniləyir. Gizli repolar dəstəklənmir.
+- **MCP:** HTTP ünvanı və ya yerli əmr. "Saxla və yoxla" bağlantını sınayır və alətləri göstərir.
+- **Çatlar:** hansı topiclərdə olduğu və tarixçəni görüb-görmədiyi.
+
+## Topiclər və izolyasiya
+
+- Hər topic ayrı otaqdır. Eyni agent iki topicdə olsa belə, birində danışılanı digərində bilmir.
+- `#Topic adı` yazanda həmin topicin o ana qədərki söhbəti və faylları bu masaya açılır. Sonradan orada yazılanlar üçün yenidən `#` lazımdır. Bunu yalnız siz edə bilərsiniz.
+- Topicə üzv əlavə edəndə **Bütün çat tarixçəsini paylaş** seçimi çıxır. Söndürülübsə, üzv yalnız qoşulduqdan sonrakı mesajları və faylları görür. Sonradan açmaq olur, geri bağlamaq olmur.
+- İzolyasiya fayl səviyyəsindədir: hər üzv üçün `data/topics/<topic>/views/<agent>/` qovluğunda yalnız ona icazəli olanlar yığılır və agent oradan kənarı oxuya bilmir.
+
+- **Topici sıfırla** (sağdakı panelin altında) bütün mesajları və faylları silir. Üzvlər, ad və ayarlar qalır. Başqa topiclərdə `#` ilə açılmış surətlər də silinir. Geri qaytarmaq olmur.
+
+## Danışıq qaydası
+
+- **Açıq mesaj:** hər üzv növbə ilə baxır və yazır, reaksiya verir, ya da susur.
+- **@Ad:** mesajı hamı görür, sözü yalnız həmin üzv alır. Üzvün mesajına cavab vermək də eyni işi görür.
+- **@all:** bütün subagentlər cavab verir. Agent də müzakirədə bir dəfə `@all` işlədə bilər.
+- **Danışıq qaydası:** topic panelində və yeni topic ekranında seçilir, söhbətin ortasında da dəyişir.
+  - **Növbə ilə:** hər kəs əvvəlkinin dediyini görüb danışır. Fikirlər bir-birinə bağlı olur, amma gözləmək uzun çəkir.
+  - **Paralel:** hamı eyni anda cavab verir, cavablar hazır olduqca gəlir. Üzvlər bir-birini növbəti dövrədə görür, ona görə "Qısa" dərinlikdə bir-birinə cavab vermirlər (kimsə kimisə @ ilə çağırmasa).
+- **Siz yazanda:** danışan üzv (paraleldə hamısı) sözünü bitirir, qalan növbə ləğv olunur. "Dayandır" dərhal kəsir.
+- **Dərinlik:** Qısa 1, Normal 2, Dərin 4 dövrə. Dövrə və effort artdıqca limit tez xərclənir.
+- **Dil:** agentlər söhbətə interfeysin dilində başlayır. Siz başqa dildə yazsanız, hamısı o dilə keçir.
+
+## Fayl göndərmək
+
+Şəkli, PDF-i və ya medianı sürükləyib buraxın, düymə ilə seçin, ya da açıq çatın istənilən yerində yapışdırın (Cmd+V). Sonra mətni yazmağa davam edin, hamısı bir mesaj kimi gedir. Yükləmə bitməmiş Enter bassanız, mesaj yükləmə bitən kimi göndərilir.
+
+## Təhlükəsizlik
+
+- Server yalnız bu kompüterdən açılır.
+- Agentlərin terminalı yoxdur. Yalnız öz görünüş qovluğunu və skilllərini oxuyur, vebdə axtarış edir.
+- Kataloqdan yalnız mətn faylları saxlanır, skriptlər yüklənmir.
+- MCP açarları `data/agents/` qovluğunda, yalnız sizin istifadəçinizin oxuya bildiyi faylda, şifrələnmədən saxlanır və brauzerə qaytarılmır.
+- MCP serverləri sizin hüquqlarınızla işləyir və agent onların alətlərini soruşmadan çağırır. Məsələn, fayl sisteminə çıxışı olan MCP topic izolyasiyasını da keçə bilər. Yalnız tanıdığınız serverləri qoşun.
+- Codex agentləri `~/.codex/AGENTS.md` faylınızı da görür, Codex bunu söndürməyə imkan vermir.
+
+## Qovluqlar
+
+| Yol | Məzmun |
+| --- | --- |
+| `public/` | HTML, CSS, JS interfeysi. Tərcümələr `public/js/strings.js` faylındadır |
+| `server.js`, `lib/` | Server, növbə məntiqi, Claude və Codex mühərrikləri, skill, MCP və fayl işi |
+| `skills/` | Agentlərin skillləri və `registry.json` |
+| `data/` | Subagentlər, topiclər, mesajlar, fayllar |
+| `test/` | `npm test` |
+
+Ayarlar (mühit dəyişənləri): `PORT`, `COUNCIL_USER` (ad soruşulmasın deyə əvvəlcədən adınız), `COUNCIL_DATA`, `COUNCIL_SKILLS`, `COUNCIL_CHROME`.
+
+İkonlar: Lucide (ISC). Şrift: Commissioner (OFL).

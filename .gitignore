@@ -1,0 +1,10 @@
+# Your conversations, agents, uploads and keys
+data/
+
+# Skills are downloaded or written on each computer and keep their own licences
+skills/*
+!skills/.gitkeep
+
+node_modules/
+.DS_Store
+._*
