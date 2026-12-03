@@ -79,6 +79,13 @@ export const TURNS = [
   { id: 'parallel', icon: 'split', label: l('Paralel', 'In parallel', 'Параллельно'), hint: l('Hamı eyni anda cavab verir', 'Everyone answers at once', 'Все отвечают сразу') },
 ];
 
+/** What members may do in the folder that is connected to a topic. */
+export const FOLDER_ACCESS = [
+  { id: 'read', icon: 'book-open', label: l('Oxumaq', 'Read', 'Чтение'), hint: l('Yalnız baxsınlar', 'Only look', 'Только смотреть') },
+  { id: 'write', icon: 'pen-line', label: l('Yazmaq', 'Write', 'Изменение'), hint: l('Faylları dəyişsinlər', 'Change files', 'Менять файлы') },
+  { id: 'full', icon: 'square-terminal', label: l('Tam iş', 'Full work', 'Полная работа'), hint: l('Fayllar və terminal', 'Files and terminal', 'Файлы и терминал') },
+];
+
 export const REACTIONS = [
   { id: 'agree', icon: 'thumbs-up', label: l('Razıyam', 'I agree', 'За') },
   { id: 'disagree', icon: 'thumbs-down', label: l('Razı deyiləm', 'I disagree', 'Против') },

@@ -71,10 +71,11 @@ function preview(topic) {
   const speakers = membersOf(topic).filter((a) => typing.some((x) => x.agentId === a.id));
   if (topic.status === 'preparing') return [icon('loader-circle', 'spin'), t('preparing')];
   if (topic.status === 'failed') return [icon('triangle-alert'), t('prep_failed')];
+  if (state.waiting.has(topic.id)) return [icon('shield-question-mark'), t('approval_waits')];
   if (speakers.length) return [h('span', { class: 'dots' }, h('i'), h('i'), h('i')), speakers.length > 1 ? t('answering_many', { n: speakers.length }) : t('answering', { name: speakers[0].name })];
   if (!topic.last) return [icon('sparkles'), t('not_started')];
   const who = topic.last.author === state.boss.id ? t('you') : agentById(topic.last.author).name;
-  return [`${who}: ${topic.last.text.replace(/[*`>]/g, '').replace(/\s+/g, ' ') || t('sent_file')}`];
+  return [`${who}: ${topic.last.text.replace(/[*`>]/g, '').replace(/\s+/g, ' ') || t(topic.last.work ? 'did_work' : 'sent_file')}`];
 }
 
 function paintTopics() {
@@ -155,7 +156,7 @@ async function openTopic(id) {
 async function loadState() {
   const data = await api('GET', '/state');
   setLang(data.settings.lang);
-  Object.assign(state, { boss: data.boss, named: data.named, fresh: data.fresh, engines: data.engines, skills: data.skills });
+  Object.assign(state, { boss: data.boss, named: data.named, fresh: data.fresh, engines: data.engines, skills: data.skills, sandbox: data.sandbox, waiting: new Set(data.waiting) });
   setSpecialties(data.specialties);
   state.agents.clear();
   data.agents.forEach((a) => state.agents.set(a.id, a));
@@ -196,12 +197,18 @@ function onEvent(event) {
   }
   if (event.summary) topics.set(id, event.summary);
   if (event.type === 'typing' || event.type === 'run') activity.set(id, { ...activity.get(id), ...(event.type === 'typing' ? { typing: event.typing } : { running: event.running }) });
+  if (event.type === 'work') {
+    const isNew = event.approvals.length && !state.waiting.has(id);
+    state.waiting[event.approvals.length ? 'add' : 'delete'](id);
+    if (isNew && id !== openId) toast(t('approval_toast', { name: topics.get(id)?.title ?? '' }), 'shield-question-mark');
+  }
   if (event.type === 'reset') {
     seen[id] = 0;
     storage.set('council.seen', seen);
   }
   if (event.type === 'deleted') {
     topics.delete(id);
+    state.waiting.delete(id);
     delete seen[id];
     if (id === openId) { toast(t('topic_deleted'), 'trash-2'); location.hash = '#/'; }
   }

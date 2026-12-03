@@ -5,6 +5,7 @@ import { api } from './api.js';
 import { t, tr } from './i18n.js';
 import { state, activeAgents, labelOf, engineLabel } from './state.js';
 import { createTable } from './table.js';
+import { folderDialog } from './folder.js';
 import { engineDialog, depthChoices, turnsChoices, freeName, lastEngine } from './pickers.js';
 import { ownSpecialties, builtInSpecialties, matches, progressOf, specialtyTools, specialtyDialog, onSpecialties } from './specialties.js';
 import { skillsDialog, skillsLabel } from './skills.js';
@@ -176,6 +177,7 @@ export function createView({ onCreated }) {
     try {
       const { topic } = await api('POST', '/topics', {
         title: form.title, brief: form.brief, depth: form.depth, turns: form.turns,
+        workspace: form.workspace,
         agentIds: form.members.filter((m) => m.existing).map((m) => m.id), agents: form.members.filter((m) => !m.existing),
       });
       form = empty();
@@ -187,6 +189,12 @@ export function createView({ onCreated }) {
     }
   }
 
+  const folder = h('div', { class: 'folder-pick' });
+  const paintFolder = () => folder.replaceChildren(...(form.workspace
+    ? [h('button', { type: 'button', class: 'btn', title: form.workspace.path, onclick: pickFolder }, icon('folder-open'), h('span', {}, form.workspace.path)), iconButton('x', t('folder_disconnect'), () => { form.workspace = null; paintFolder(); })]
+    : [h('button', { type: 'button', class: 'btn', onclick: pickFolder }, icon('folder-plus'), t('folder_connect'))]));
+  const pickFolder = () => folderDialog({ value: form.workspace, onSave: (value) => { form.workspace = value; paintFolder(); } });
+  paintFolder();
   buildGrid();
   refresh();
   search();
@@ -196,6 +204,7 @@ export function createView({ onCreated }) {
       h('div', { class: 'create-main' },
         h('label', { class: 'label', for: 'topic-title' }, icon('hash'), t('topic_title')), title,
         h('label', { class: 'label', for: 'topic-brief' }, icon('scroll-text'), t('topic_brief')), brief,
+        h('div', { class: 'label' }, icon('folder-code'), t('folder_optional')), folder,
         h('div', { class: 'label' }, icon('briefcase'), t('who_sits')),
         h('div', { class: 'search search-spec' }, icon('search'), filter), custom, grid),
       h('aside', { class: 'create-side' },

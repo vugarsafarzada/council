@@ -72,6 +72,22 @@ Subagent topicdən ayrı yaşayır və bir neçə topicə qoşula bilər. Adına
 - **Dərinlik:** Qısa 1, Normal 2, Dərin 4 dövrə. Dövrə və effort artdıqca limit tez xərclənir.
 - **Dil:** agentlər söhbətə interfeysin dilində başlayır. Siz başqa dildə yazsanız, hamısı o dilə keçir.
 
+## Layihə üzərində iş
+
+Yeni topic ekranında və ya sağdakı paneldə **Qovluq qoş** düyməsini basın, layihənin qovluğunu və icazəni seçin:
+
+| İcazə | Nə verir |
+| --- | --- |
+| Oxumaq | Fayllara baxmaq və axtarmaq |
+| Yazmaq | Üstəlik fayl yaratmaq, dəyişmək, silmək |
+| Tam iş | Üstəlik əmr işlətmək: test, build, git, skript |
+
+- **Əmrlər macOS-da sandbox içində işləyir.** Yalnız həmin qovluğa yazır, internetə çıxmır, Council-in özünə, açarlarınıza, sənədlərinizə və brauzer məlumatlarına çata bilmir. Diskin qalan yerlərini oxuya və kompüterinizdəki proqramlara (məsələn, yerli data bazasına) qoşula bilir.
+- **Daha çoxu lazım olan əmr** (`npm install`, `git push`) üçün çatda əmri və səbəbi göstərən kart çıxır: bir dəfə icazə, bu topicdə həmişə icazə, ya da rədd. İcazə verilən əmr sizin hüquqlarınızla işləyir. Linux və Windows-da sandbox yoxdur, ona görə hər əmr soruşulur.
+- **Hər dəyişiklik** mesajın altında görünür: fayla basanda fərq açılır, "Geri al" faylı əvvəlki halına qaytarır (fayl ondan sonra yenidən dəyişməyibsə). Çox böyük layihələrdə (6000-dən çox fayl) və böyük fayllarda əmrlərin etdiyi dəyişikliklər siyahıya düşmür, ona görə git də işlədin.
+- `.env`, şəxsi açar və buna bənzər fayllar fayl alətlərinə bağlıdır. Layihənin içindəkiləri əmrlər oxuya bilir, çünki proqramınız onlarsız işləmir.
+- Qovluq topicə aiddir: həmin topicin bütün üzvləri eyni qovluqda işləyir, başqa topiclər onu görmür.
+
 ## Fayl göndərmək
 
 Şəkli, PDF-i və ya medianı sürükləyib buraxın, düymə ilə seçin, ya da açıq çatın istənilən yerində yapışdırın (Cmd+V). Sonra mətni yazmağa davam edin, hamısı bir mesaj kimi gedir. Yükləmə bitməmiş Enter bassanız, mesaj yükləmə bitən kimi göndərilir.
@@ -79,7 +95,8 @@ Subagent topicdən ayrı yaşayır və bir neçə topicə qoşula bilər. Adına
 ## Təhlükəsizlik
 
 - Server yalnız bu kompüterdən açılır.
-- Agentlərin terminalı yoxdur. Yalnız öz görünüş qovluğunu və skilllərini oxuyur, vebdə axtarış edir.
+- Agent yalnız öz görünüş qovluğunu və skilllərini oxuyur, vebdə axtarış edir. Siz topicə qovluq qoşmayınca kompüterinizdəki fayllar və terminal ona bağlıdır.
+- Qoşulmuş qovluqda oxunanlar söhbətin qalanı kimi Anthropic və ya OpenAI-a gedir. Dəyişən kodu özünüz işə salmazdan əvvəl ona baxın.
 - Kataloqdan yalnız mətn faylları saxlanır, skriptlər yüklənmir.
 - MCP açarları `data/agents/` qovluğunda, yalnız sizin istifadəçinizin oxuya bildiyi faylda, şifrələnmədən saxlanır və brauzerə qaytarılmır.
 - MCP serverləri sizin hüquqlarınızla işləyir və agent onların alətlərini soruşmadan çağırır. Məsələn, fayl sisteminə çıxışı olan MCP topic izolyasiyasını da keçə bilər. Yalnız tanıdığınız serverləri qoşun.

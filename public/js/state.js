@@ -3,7 +3,7 @@
 import { tr, t } from './i18n.js';
 import { EFFORTS, PROVIDERS } from '/shared/catalog.js';
 
-export const state = { boss: null, agents: new Map(), topics: new Map(), engines: null, skills: [], specialties: [] };
+export const state = { boss: null, agents: new Map(), topics: new Map(), engines: null, skills: [], specialties: [], sandbox: false, waiting: new Set() };
 
 /** Keeps the newest version of an agent. An answer to a request can arrive after later news about the same agent. */
 export function putAgent(agent) {

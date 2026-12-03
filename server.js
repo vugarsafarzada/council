@@ -13,7 +13,9 @@ import { Toolbox } from './lib/mcp.js';
 import { Council } from './lib/council.js';
 import { runAgent, checkEngines } from './lib/engine.js';
 import { saveStream, typeOf } from './lib/files.js';
-import { LANGS, DEPTHS, TURNS, REACTIONS, MAX_AGENTS } from './public/shared/catalog.js';
+import { listFolders, readChange, checkFolder } from './lib/workspace.js';
+import { lineDiff, hunks } from './public/shared/diff.js';
+import { LANGS, DEPTHS, TURNS, FOLDER_ACCESS, REACTIONS, MAX_AGENTS } from './public/shared/catalog.js';
 
 const STATIC_TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -68,7 +70,7 @@ function sendFile(req, res, file, headers) {
   stream.pipe(res);
 }
 
-export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = runAgent, engines = checkEngines, catalog, net, server = http.createServer() } = {}) {
+export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = runAgent, engines = checkEngines, catalog, net, sandbox, server = http.createServer() } = {}) {
   fs.mkdirSync(dataDir, { recursive: true });
   const settings = new Settings(dataDir);
   const store = new Store(dataDir);
@@ -84,7 +86,7 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
   const specialties = new SpecialtyBook({ dir: dataDir, library, run, emit });
   const book = new AgentBook({ dir: dataDir, library, specialties, run, emit });
   specialties.onReady = (item, before) => book.followSpecialty(item, before);
-  const council = new Council({ store, book, library, toolbox, settings, run, emit, mcpBase: () => `http://127.0.0.1:${server.address().port}/mcp` });
+  const council = new Council({ store, book, library, toolbox, settings, run, emit, port: () => server.address().port, hidden: dataDir, sandbox });
   const later = (promise) => promise?.catch((error) => console.error(error));
 
   for (const { topic } of store.topics.values()) {
@@ -101,6 +103,11 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
     return entry;
   };
 
+  const folderFrom = (body) => {
+    if (!FOLDER_ACCESS.some((x) => x.id === body?.access)) throw refuse(400, 'bad_request');
+    return { path: checkFolder(body.path, council.hidden), access: body.access, commands: body.commands === 'auto' ? 'auto' : 'ask' };
+  };
+
   /** Everything is checked before the first agent is created, so a refused form leaves nothing behind. */
   function createTopic(body) {
     const title = clip(body.title, 120).replace(/\s+/g, ' ');
@@ -109,6 +116,7 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
     const fresh = Array.isArray(body.agents) ? body.agents : [];
     if (!existing.length && !fresh.length) throw refuse(400, 'members_required');
     if (existing.length + fresh.length > MAX_AGENTS) throw refuse(400, 'too_many_members', { max: MAX_AGENTS });
+    const workspace = body.workspace ? folderFrom(body.workspace) : null;
     const drafts = [];
     for (const raw of fresh) drafts.push(book.draft(raw, drafts.map((d) => d.name)));
     const agents = [...existing, ...drafts.map((d) => book.create(d))];
@@ -118,14 +126,15 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
       depth: DEPTHS.some((d) => d.id === body.depth) ? body.depth : 'normal',
       turns: TURNS.some((x) => x.id === body.turns) ? body.turns : TURNS[0].id,
       members: agents.map((a) => ({ agentId: a.id, since: 0, joinedAt: now })),
+      ...(workspace ? { workspace } : {}),
     });
   }
 
   const routes = [
     ['GET', /^\/api\/state$/, async () => {
       // The slow check comes first. Everything after it is one snapshot, so no event falls between its parts.
-      const installed = await engines();
-      return { boss: BOSS, fresh: settings.fresh, named: Boolean(settings.value.name || DEFAULT_NAME), settings: settings.value, topics: store.list(), agents: [...book.agents.values()].map((a) => book.view(a)), skills: library.list(), specialties: specialties.list(), engines: installed };
+      const [installed, boxed] = await Promise.all([engines(), council.sandbox()]);
+      return { boss: BOSS, fresh: settings.fresh, named: Boolean(settings.value.name || DEFAULT_NAME), settings: settings.value, topics: store.list(), sandbox: boxed, waiting: store.list().filter((x) => council.live(x.id).approvals.length).map((x) => x.id), agents: [...book.agents.values()].map((a) => book.view(a)), skills: library.list(), specialties: specialties.list(), engines: installed };
     }],
     ['PATCH', /^\/api\/settings$/, async (req) => {
       const body = await readJson(req);
@@ -198,6 +207,27 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
       council.reset(id);
       return { ok: true };
     }],
+    ['GET', /^\/api\/folders$/, (req, url) => listFolders(url.searchParams.get('path'))],
+    ['PUT', /^\/api\/topics\/([\w-]+)\/workspace$/, async (req, id) => {
+      needReady(id);
+      council.setWorkspace(id, folderFrom(await readJson(req)));
+      return { ok: true };
+    }],
+    ['DELETE', /^\/api\/topics\/([\w-]+)\/workspace$/, (req, id) => { needReady(id); council.setWorkspace(id, null); return { ok: true }; }],
+    ['POST', /^\/api\/topics\/([\w-]+)\/approvals\/([\w-]+)$/, async (req, id, approval) => {
+      needReady(id);
+      const body = await readJson(req);
+      council.answer(id, approval, { allow: body.allow === true, always: body.always === true });
+      return { ok: true };
+    }],
+    ['POST', /^\/api\/topics\/([\w-]+)\/processes\/([\w-]+)\/stop$/, (req, id, process) => { needReady(id); council.background.stop(id, process); return { ok: true }; }],
+    ['GET', /^\/api\/topics\/([\w-]+)\/changes\/([\w-]+)$/, (req, id, change) => {
+      need(id);
+      const { path: name, before, after } = readChange(store.path(id, 'changes'), change);
+      const binary = [before, after].some((data) => data?.subarray(0, 4000).includes(0));
+      return { path: name, binary, hunks: binary ? [] : hunks(lineDiff(before?.toString('utf8') ?? '', after?.toString('utf8') ?? '')) };
+    }],
+    ['POST', /^\/api\/topics\/([\w-]+)\/changes\/([\w-]+)\/undo$/, (req, id, change) => { needReady(id); council.undo(id, change); return { ok: true }; }],
     ['POST', /^\/api\/topics\/([\w-]+)\/members$/, async (req, id) => {
       const { topic } = needReady(id);
       const { agentId, shareHistory } = await readJson(req);
@@ -264,7 +294,20 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
 
     if (url.pathname.startsWith('/mcp/')) {
       if (req.method !== 'POST') { res.writeHead(405, { allow: 'POST' }); return res.end(); }
-      const answer = await toolbox.handle(url.pathname.slice(5), await readJson(req, 10_000_000));
+      const message = await readJson(req, 10_000_000);
+      // A command can take minutes. A stream that keeps sending something is not given up by the other side.
+      if (message?.method === 'tools/call' && /text\/event-stream/.test(req.headers.accept ?? '') && toolbox.turns.has(url.pathname.slice(5))) {
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
+        res.flushHeaders();
+        const beat = setInterval(() => res.write(': \n\n'), 15_000);
+        try {
+          const answer = await toolbox.handle(url.pathname.slice(5), message);
+          return res.end(answer ? `event: message\ndata: ${JSON.stringify(answer)}\n\n` : '');
+        } finally {
+          clearInterval(beat);
+        }
+      }
+      const answer = await toolbox.handle(url.pathname.slice(5), message);
       if (answer === undefined) throw refuse(404, 'not_found');
       if (answer === null) { res.writeHead(202); return res.end(); }
       return sendJson(res, 200, answer);

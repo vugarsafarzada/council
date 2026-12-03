@@ -8,9 +8,10 @@ import { createTable } from './table.js';
 import { createComposer } from './composer.js';
 import { depthChoices, turnsChoices, addMemberDialog } from './pickers.js';
 import { stageInfo } from './agents.js';
+import { folderSection, approvalCard, connectFolder } from './folder.js';
 import { messageNode, openFile, fileIcon } from './messages.js';
 
-const ACTIVITY = { think: 'brain', search: 'globe', browse: 'eye', read: 'book-open', write: 'pen-line', pdf: 'file-text', draw: 'pen-tool', media: 'download', service: 'plug-zap' };
+const ACTIVITY = { think: 'brain', search: 'globe', browse: 'eye', read: 'book-open', write: 'pen-line', pdf: 'file-text', draw: 'pen-tool', media: 'download', service: 'plug-zap', edit: 'file-pen', command: 'square-terminal', approval: 'shield-question-mark' };
 
 export function chatView({ topic, messages, live }) {
   const { boss } = state;
@@ -98,8 +99,8 @@ export function chatView({ topic, messages, live }) {
   watcher.observe(feed);
 
   // Header and panel
-  /** Everybody who is answering right now, as [agent, activity]. */
-  const speakers = () => live.typing.map((x) => [members.find((a) => a.id === x.agentId), x.activity]).filter(([a]) => a);
+  /** Everybody who is answering right now, as [agent, activity, detail]. */
+  const speakers = () => live.typing.map((x) => [members.find((a) => a.id === x.agentId), x.activity, x.detail]).filter(([a]) => a);
   function paintHeader() {
     heading.textContent = topic.title;
     document.title = `${topic.title} | Council`;
@@ -115,12 +116,15 @@ export function chatView({ topic, messages, live }) {
 
   const memberList = h('ul', { class: 'members' });
   const fileList = h('div', { class: 'files' });
+  const folder = h('div', { class: 'folder' });
+  const paintFolder = () => folder.replaceChildren(...folderSection(topic, live.processes));
   const set = (key) => (value) => api('PATCH', `/topics/${topic.id}`, { [key]: value }).catch((e) => toast(e.message));
   panel.append(
     h('header', { class: 'panel-head' }, h('h2', {}, t('table')), iconButton('x', t('close'), () => togglePanel(false))),
     h('div', { class: 'panel-scroll' }, table.el,
       h('h3', {}, icon('users'), t('members')), memberList,
       h('button', { type: 'button', class: 'btn btn-small', onclick: () => addMemberDialog({ topic }) }, icon('user-plus'), t('member_add')),
+      h('h3', {}, icon('folder-code'), t('folder')), folder,
       h('h3', {}, icon('paperclip'), t('files')), fileList,
       h('h3', {}, icon('users'), t('turns')), turnsChoices(topic.turns, set('turns')),
       h('h3', {}, icon('messages-square'), t('depth')), depthChoices(topic.depth, set('depth')),
@@ -175,21 +179,26 @@ export function chatView({ topic, messages, live }) {
 
   // Conversation
   const typingRows = new Map();
+  const approvalRows = new Map();
   function paintTail() {
     const last = messages.at(-1);
     const now = speakers();
     // Rows are kept between updates, so the dots of one member do not restart when another one finishes.
     for (const id of typingRows.keys()) if (!now.some(([a]) => a.id === id)) typingRows.delete(id);
-    for (const [a, activity] of now) {
+    for (const [a, activity, info] of now) {
+      // A command that waits for an answer is shown in full right below.
+      const detail = activity === 'approval' ? null : info;
       if (!typingRows.has(a.id)) {
         typingRows.set(a.id, h('div', { class: 'typing' }, avatar(a),
           h('div', { class: 'typing-bubble' }, h('span', { class: 'dots' }, h('i'), h('i'), h('i')), h('span', { class: 'typing-text' }))));
       }
       const label = typingRows.get(a.id).querySelector('.typing-text');
       const text = `${a.name} ${t(`doing.${activity}`)}`;
-      if (label.textContent !== text) label.replaceChildren(icon(ACTIVITY[activity]), text);
+      if (label.textContent !== text + (detail ?? '')) label.replaceChildren(icon(ACTIVITY[activity]), h('span', {}, text), ...(detail ? [h('code', {}, detail)] : []));
     }
-    const rows = now.map(([a]) => typingRows.get(a.id));
+    for (const id of approvalRows.keys()) if (!live.approvals.some((x) => x.id === id)) approvalRows.delete(id);
+    for (const x of live.approvals) if (!approvalRows.has(x.id)) approvalRows.set(x.id, approvalCard(topic.id, x));
+    const rows = [...now.map(([a]) => typingRows.get(a.id)), ...approvalRows.values()];
     for (const child of [...tail.children]) if (!rows.includes(child)) child.remove();
     rows.forEach((row, i) => { if (tail.children[i] !== row) tail.insertBefore(row, tail.children[i] ?? null); });
     if (!members.length) {
@@ -198,7 +207,8 @@ export function chatView({ topic, messages, live }) {
         h('button', { type: 'button', class: 'btn btn-small', onclick: () => addMemberDialog({ topic }) }, icon('user-plus'), t('member_add'))));
     } else if (!messages.length && !live.running) {
       tail.append(h('div', { class: 'first' }, icon('hand'), h('h2', {}, t('first_title')), h('p', {}, t('first_text')),
-        h('div', { class: 'first-people' }, members.map((a) => h('button', { type: 'button', class: 'btn', onclick: () => composer.mention(a) }, avatar(a), a.name)))));
+        h('div', { class: 'first-people' }, members.map((a) => h('button', { type: 'button', class: 'btn', onclick: () => composer.mention(a) }, avatar(a), a.name))),
+        !topic.workspace && h('button', { type: 'button', class: 'btn btn-small', onclick: () => connectFolder(topic) }, icon('folder-plus'), t('folder_connect'))));
     } else if (!live.running && members.length && (last.author !== 'system' || (last.note.key === 'turn_failed' && !last.retry))) {
       tail.append(h('button', { type: 'button', class: 'btn btn-small resume', onclick: resume }, icon('fast-forward'), t('resume')));
     }
@@ -241,6 +251,7 @@ export function chatView({ topic, messages, live }) {
   paintHeader();
   paintMembers();
   paintFiles();
+  paintFolder();
 
   return {
     el,
@@ -274,6 +285,7 @@ export function chatView({ topic, messages, live }) {
         else paintTail();
         paintHeader();
         paintMembers();
+        paintFolder();
       } else if (event.type === 'reset') {
         topic = event.topic;
         members = membersOf(topic);
@@ -304,6 +316,10 @@ export function chatView({ topic, messages, live }) {
         live.typing = event.typing;
         paintHeader();
         paintTail();
+      } else if (event.type === 'work') {
+        Object.assign(live, { approvals: event.approvals, processes: event.processes });
+        paintFolder();
+        if (topic.status === 'ready') paintTail();
       } else if (event.type === 'run') {
         live.running = event.running;
         composer?.setRunning(event.running);

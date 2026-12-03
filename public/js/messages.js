@@ -4,12 +4,13 @@ import { h, icon, iconButton, avatar, clock, dayLabel, openDialog, toast } from 
 import { fileUrl } from './api.js';
 import { t, tr, errorText } from './i18n.js';
 import { state, agentById, labelOf } from './state.js';
+import { workNode } from './folder.js';
 import { renderMarkdown, escapeHtml } from '/shared/markdown.js';
-import { findMentions, findTopicRefs, formatBytes } from '/shared/text.js';
+import { findMentions, findTopicRefs, findMessageRefs, formatBytes } from '/shared/text.js';
 import { REACTIONS } from '/shared/catalog.js';
 
 const KIND_ICON = { image: 'image', pdf: 'file-text', audio: 'music', video: 'film', text: 'file-code', file: 'file' };
-const NOTE_ICON = { joined: 'user-plus', joined_history: 'user-plus', joined_fresh: 'user-plus', left: 'user-minus', history_opened: 'history' };
+const NOTE_ICON = { joined: 'user-plus', joined_history: 'user-plus', joined_fresh: 'user-plus', left: 'user-minus', history_opened: 'history', folder_read: 'folder-open', folder_write: 'folder-open', folder_full: 'folder-open', folder_off: 'folder-x' };
 export const fileIcon = (file) => KIND_ICON[file.kind] ?? 'file';
 
 const duration = (s) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
@@ -73,6 +74,9 @@ function noteNode(message, ctx) {
     message.retry && h('button', { type: 'button', class: 'btn btn-small', onclick: ctx.onRetry }, icon('rotate-ccw'), t('retry')));
 }
 
+/** One line that is enough to recognise a message. */
+const brief = (m) => m.text.replace(/[*`#>]/g, '').replace(/\s+/g, ' ').slice(0, 140) || m.attachments[0]?.name || t(m.work ? 'did_work' : 'message');
+
 /** `ctx` gives access to the topic: { topic, boss, refs(), find(id), onReply, onReact, onRetry, onJump }. */
 export function messageNode(message, previous, ctx) {
   const { topic, boss } = ctx;
@@ -88,12 +92,14 @@ export function messageNode(message, previous, ctx) {
   const decorate = (text) => {
     let html = '';
     let at = 0;
-    const marks = [...findMentions(text, people).map((m) => ({ ...m, kind: 'person' })), ...findTopicRefs(text, [...message.refs.map((r) => ({ id: r.topicId, title: r.title })), ...ctx.refs()]).map((m) => ({ ...m, kind: 'topic' }))].sort((x, y) => x.start - y.start);
+    const marks = [...findMentions(text, people).map((m) => ({ ...m, kind: 'person' })), ...findTopicRefs(text, [...message.refs.map((r) => ({ id: r.topicId, title: r.title })), ...ctx.refs()]).map((m) => ({ ...m, kind: 'topic' })),
+      ...findMessageRefs(text, (id) => id < message.id && ctx.find(id)?.author !== 'system' && ctx.find(id)).map((m) => ({ ...m, kind: 'message' }))].sort((x, y) => x.start - y.start);
     for (const m of marks) {
       if (m.start < at) continue;
       const label = escapeHtml(text.slice(m.start, m.end));
       html += escapeHtml(text.slice(at, m.start));
-      if (m.kind === 'topic') html += state.topics.has(m.id) ? `<a class="mention topic-ref" href="#/t/${m.id}">${label}</a>` : `<span class="mention">${label}</span>`;
+      if (m.kind === 'message') html += `<button type="button" class="mention message-ref" data-jump="${m.id}">${label}</button>`;
+      else if (m.kind === 'topic') html += state.topics.has(m.id) ? `<a class="mention topic-ref" href="#/t/${m.id}">${label}</a>` : `<span class="mention">${label}</span>`;
       else if (state.agents.has(m.id) && !state.agents.get(m.id).deleted) html += `<a class="mention" href="#/a/${m.id}">${label}</a>`;
       else html += `<span class="mention${m.id === boss.id ? ' mention-me' : ''}">${label}</span>`;
       at = m.end;
@@ -108,10 +114,11 @@ export function messageNode(message, previous, ctx) {
   const bubble = h('div', { class: 'bubble' },
     quoted && h('button', { type: 'button', class: 'quote', onclick: () => ctx.onJump(quoted.id) },
       h('b', {}, icon('reply'), agentById(quoted.author).name),
-      h('span', {}, quoted.text.replace(/[*`#>]/g, '').slice(0, 140) || quoted.attachments[0]?.name || t('message'))),
+      h('span', {}, brief(quoted))),
     media.length > 0 && h('div', { class: 'att-grid', dataset: { count: Math.min(media.length, 4) } }, media.map((f) => attachment(topic.id, f))),
     others.map((f) => attachment(topic.id, f)),
-    message.text && h('div', { class: 'md', html: renderMarkdown(message.text, decorate) }));
+    message.text && h('div', { class: 'md', html: renderMarkdown(message.text, decorate) }),
+    message.work && workNode(topic.id, message.work));
 
   const picker = h('div', { class: 'picker', role: 'group', 'aria-label': t('reaction') }, REACTIONS.map((r) => iconButton(r.icon, tr(r.label), () => ctx.onReact(message.id, r.id))));
   const tools = h('div', { class: 'msg-tools' }, picker,
@@ -139,9 +146,14 @@ export function messageNode(message, previous, ctx) {
       !mine && !grouped && h('header', { class: 'msg-head' }, link({ class: 'msg-name' }, person.name), h('span', {}, labelOf(person))),
       h('div', { class: 'bubble-row' }, bubble, tools),
       h('div', { class: 'msg-foot' }, chips, h('time', { datetime: message.at }, clock(message.at), mine && icon('check-check')))));
+  for (const ref of bubble.querySelectorAll('[data-jump]')) {
+    const target = ctx.find(Number(ref.dataset.jump));
+    ref.title = `${agentById(target.author).name}: ${brief(target)}`;
+    ref.addEventListener('click', () => ctx.onJump(target.id));
+  }
   // On touch screens there is no hover, so a tap on the bubble shows the tools.
   bubble.addEventListener('click', (e) => {
-    if (matchMedia('(hover: hover)').matches || e.target.closest('a, button, video, input')) return;
+    if (matchMedia('(hover: hover)').matches || e.target.closest('a, button, video, input, details')) return;
     const open = row.classList.contains('open');
     document.querySelectorAll('.msg.open').forEach((m) => m.classList.remove('open'));
     row.classList.toggle('open', !open);

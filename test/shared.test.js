@@ -1,7 +1,7 @@
 // Author: Vugar Safarzada
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stripEmDash, mentionedIds, findMentions, findTopicRefs } from '../public/shared/text.js';
+import { stripEmDash, mentionedIds, findMentions, findTopicRefs, findMessageRefs } from '../public/shared/text.js';
 import { renderMarkdown } from '../public/shared/markdown.js';
 import { parseFrontmatter, cleanFiles } from '../lib/skills.js';
 import { isPrivateAddress, cleanName } from '../lib/files.js';
@@ -103,4 +103,10 @@ test('pasted skill links are recognised', () => {
   assert.equal(p('https://gist.github.com/me/123'), 'https://gist.github.com/me/123/raw');
   assert.equal(p('https://x.az/skill.md'), 'https://x.az/skill.md');
   for (const bad of ['', 'salam', 'ftp://x.az/a.md', 'https://github.com/a', 'github.com/a']) assert.equal(p(bad), undefined, bad);
+});
+
+test('message numbers are found, colours and unknown numbers are not', () => {
+  const find = (text) => findMessageRefs(text, (id) => id <= 30).map((m) => [m.id, text.slice(m.start, m.end)]);
+  assert.deepEqual(find('Amma #20-də dediyim, (#3) və #7.'), [[20, '#20'], [3, '#3'], [7, '#7']]);
+  assert.deepEqual(find('#202020 #1f6 #99 a#5 ##5 /#5 &#5; #5a'), []);
 });

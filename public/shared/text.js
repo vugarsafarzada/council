@@ -53,3 +53,9 @@ export function formatBytes(bytes) {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
+
+/** Finds #20 style message numbers. `exists(id)` decides whether a number is a message, so colours and issue numbers mostly stay text. */
+export function findMessageRefs(text, exists) {
+  return [...text.matchAll(/(?<![\p{L}\p{N}_#&/])#(\d{1,6})(?![\p{L}\p{N}_])/gu)]
+    .map((m) => ({ id: Number(m[1]), start: m.index, end: m.index + m[0].length })).filter((m) => exists(m.id));
+}

@@ -2,7 +2,7 @@
 
 English | [Azərbaycanca](README.az.md)
 
-A group chat with your own team of AI specialists. You sit at the head of the table, everyone else is a subagent with its own profession, model, skills and character. They read each other, disagree, hand questions over and send you sketches and documents.
+A group chat with your own team of AI specialists. You sit at the head of the table, everyone else is a subagent with its own profession, model, skills and character. They read each other, disagree, hand questions over, send you sketches and documents, and work in your project folder when you connect one.
 
 It runs on your computer, on top of the Claude Code or Codex you already use. There is no account to create, no API key to paste and nothing to install with npm.
 
@@ -61,6 +61,7 @@ Tested on macOS. It should work on Linux. Windows has not been tested.
 
 ## What it can do
 
+- **Real work in your project.** Connect a folder and members read it, change files and run commands there. Every change is shown under the message with its differences and an undo button.
 - **Claude and Codex at one table.** Every agent has its own provider, model and effort, and you can change them at any time.
 - **One by one or in parallel.** One by one, each member hears the previous one. In parallel, everyone answers at once and reacts in the next round. Depth sets the number of rounds: 1, 2 or 4.
 - **Files both ways.** Drop, pick or paste images, PDFs, audio and video. Agents send PDFs, drawings and media from the web. They cannot hear audio.
@@ -72,10 +73,27 @@ Tested on macOS. It should work on Linux. Windows has not been tested.
 
 ![The page of one agent](docs/agent.png)
 
+## Working on a project
+
+Press **Connect a folder** while creating a topic, or later in the panel on the right, and choose what members may do there:
+
+| Access | What it allows |
+| --- | --- |
+| Read | Look through the files and search them |
+| Write | Also create, change and delete files |
+| Full work | Also run commands: tests, builds, git, scripts |
+
+- **Commands run in a sandbox** on macOS. They write only inside the folder, have no internet, and cannot reach Council itself or your keys, documents and browser data. They can read other places on the disk and talk to programs on your own computer, such as a local database.
+- **A command that needs more**, such as `npm install` or `git push`, shows a card in the chat with the command and the reason. You allow it once, always in this topic, or reject it. It then runs with your permissions. On Linux and Windows there is no sandbox, so every command asks.
+- **Undo** puts a file back as it was before that message, unless it has changed again since. Very large projects (over 6000 files) and large files show only what was changed with the file tools, not what commands changed. Use git as well.
+- Files with secrets (`.env`, private keys and similar) are closed to the file tools. Commands can still read the ones inside the project, because your program needs them to run.
+- The folder belongs to the topic, so every member of that topic works in the same one. Other topics do not see it.
+
 ## Privacy and safety
 
 - The server only accepts connections from your own computer. Your conversations go to Anthropic or OpenAI through the tool you signed in to, and nowhere else by design. Agents can also search the web, and skill searches go to skills.sh.
-- Agents have no terminal. Each one can read only the messages and files it is allowed to see, plus its own skills.
+- Each agent can read only the messages and files it is allowed to see, plus its own skills. Your folders and the terminal stay closed until you connect a folder to a topic.
+- What members read in a connected folder is sent to Anthropic or OpenAI, like the rest of the conversation. Look at changed code before you run it yourself.
 - Only text files are kept from downloaded skills, never scripts.
 - Keys of MCP servers are stored unencrypted in `data/agents/`, readable only by your user account, and are not sent back to the browser.
 - An MCP server runs with your permissions and its agent uses it without asking each time. One with access to files can also read other topics. Connect only servers you know.
@@ -106,7 +124,7 @@ Plain HTML, CSS and JavaScript in the browser, plain Node.js on the server, no d
 | Path | Content |
 | --- | --- |
 | `public/` | The interface. Texts in all languages are in `public/js/strings.js` |
-| `server.js`, `lib/` | Server, turn taking, Claude and Codex engines, skills, MCP and files |
+| `server.js`, `lib/` | Server, turn taking, Claude and Codex engines, skills, MCP and files. The project folder is in `lib/workspace.js`, the sandbox in `lib/sandbox.js` |
 | `data/`, `skills/` | Created on your computer, never committed |
 | `test/` | `npm test` |
 
