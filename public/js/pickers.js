@@ -28,16 +28,28 @@ export function enginePicker(value, onChange) {
   };
   function paint() {
     const { models } = state.engines[engine.provider];
+    const own = modelOf(engine);
+    // Models with versions are chosen by family first. The button of the chosen family carries the chosen version.
+    const families = models.filter((m) => m.latest);
+    const options = families.length
+      ? families.map((m) => (m.family === own.family ? { id: own.id, label: own.label } : { id: m.id, label: m.label }))
+      : models.map((m) => ({ id: m.id, label: m.label }));
     // A model that has since disappeared from the list is still shown, so nothing changes silently.
-    const list = models.some((m) => m.id === engine.model) ? models : [modelOf(engine), ...models];
+    if (!options.some((o) => o.id === own.id)) options.unshift({ id: own.id, label: own.label });
+    const versions = families.length && own.family ? models.filter((m) => m.family === own.family).sort((a, b) => b.latest - a.latest || b.version.localeCompare(a.version, 'en', { numeric: true })) : [];
     const keep = document.activeElement?.closest('.engine') === el ? document.activeElement.value : null;
     el.replaceChildren(
       segmented(t('provider'), PROVIDERS.map((p) => ({ ...p, disabled: !state.engines[p.id].ok, title: state.engines[p.id].ok ? p.label : t('not_installed', { name: p.label }) })), engine.provider, (provider) => change({ provider, model: null })),
       h('div', { class: 'field-name' }, t('model')),
-      segmented(t('model'), list.map((m) => ({ id: m.id, label: m.label })), engine.model, (model) => change({ model }), 'wrap'),
-      h('div', { class: 'field-name' }, t('effort')),
-      segmented(t('effort'), modelOf(engine).efforts.map((e) => ({ id: e, label: tr(EFFORTS[e]) })), engine.effort, (effort) => change({ effort }), 'wrap'),
-      h('p', { class: 'hint-text' }, t('effort_hint')));
+      segmented(t('model'), options, engine.model, (model) => change({ model }), 'wrap'),
+      ...(versions.length > 1 ? [
+        h('div', { class: 'field-name' }, t('version')),
+        segmented(t('version'), versions.map((m) => (m.latest ? { id: m.id, icon: 'refresh-cw', label: t('version_latest', { name: m.version }) } : { id: m.id, label: m.version })), engine.model, (model) => change({ model }), 'wrap'),
+        h('p', { class: 'hint-text' }, t(own.latest ? 'version_latest_hint' : 'version_fixed_hint', { name: own.label }))] : []),
+      ...(own.efforts.length ? [
+        h('div', { class: 'field-name' }, t('effort')),
+        segmented(t('effort'), own.efforts.map((e) => ({ id: e, label: tr(EFFORTS[e]) })), engine.effort, (effort) => change({ effort }), 'wrap'),
+        h('p', { class: 'hint-text' }, t('effort_hint'))] : []));
     if (keep) [...el.querySelectorAll('input')].find((i) => i.value === keep)?.focus();
   }
   paint();

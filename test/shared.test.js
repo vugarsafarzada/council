@@ -8,6 +8,7 @@ import { isPrivateAddress, cleanName } from '../lib/files.js';
 import { cleanSvg, snapColor } from '../lib/avatar.js';
 import { splitCommand } from '../lib/agents.js';
 import { parseSkillLink } from '../lib/skill-link.js';
+import { claudeModels } from '../lib/engine.js';
 
 const people = [{ id: 'a', name: 'Aysel' }, { id: 'i', name: 'İlham' }, { id: 'r', name: 'Rəşad' }];
 
@@ -109,4 +110,19 @@ test('message numbers are found, colours and unknown numbers are not', () => {
   const find = (text) => findMessageRefs(text, (id) => id <= 30).map((m) => [m.id, text.slice(m.start, m.end)]);
   assert.deepEqual(find('Amma #20-də dediyim, (#3) və #7.'), [[20, '#20'], [3, '#3'], [7, '#7']]);
   assert.deepEqual(find('#202020 #1f6 #99 a#5 ##5 /#5 &#5; #5a'), []);
+});
+
+test('the models of Claude Code are read with their versions', () => {
+  const efforts = ['low', 'high', 'unheard'];
+  const models = [
+    { value: 'default', resolvedModel: 'claude-opus-5-5', displayName: 'Default (recommended)' },
+    { value: 'opus', resolvedModel: 'claude-opus-5-5', displayName: 'Opus 5.5', supportedEffortLevels: efforts },
+    { value: 'opusplan', resolvedModel: 'claude-opus-5-5', displayName: 'Opus 5.5', supportedEffortLevels: efforts },
+    { value: 'claude-opus-4-8', resolvedModel: 'claude-opus-4-8', displayName: 'Opus 4.8', supportedEffortLevels: efforts },
+    { value: 'haiku', resolvedModel: 'claude-haiku-4-5-20251001', displayName: 'Haiku 4.5' },
+  ];
+  const list = claudeModels(`noise\n${JSON.stringify({ type: 'control_response', response: { response: { models } } })}\n`);
+  assert.deepEqual(list.map((m) => [m.id, m.label, m.latest]), [['opus', 'Opus 5.5', true], ['claude-opus-5-5', 'Opus 5.5', false], ['claude-opus-4-8', 'Opus 4.8', false], ['haiku', 'Haiku 4.5', true], ['claude-haiku-4-5-20251001', 'Haiku 4.5', false]]);
+  assert.deepEqual([list[0].family, list[0].version, list[0].efforts, list[3].efforts], ['Opus', '5.5', ['low', 'high'], []]);
+  for (const broken of [null, '', '{}', '{"response":{"response":{"models":"x"}}}']) assert.deepEqual(claudeModels(broken), []);
 });

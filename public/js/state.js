@@ -18,7 +18,17 @@ export const topicsOf = (agentId) => [...state.topics.values()].filter((x) => x.
 export const labelOf = (agent) => tr(agent.label);
 
 export const modelOf = ({ provider, model }) => state.engines[provider]?.models.find((m) => m.id === model) ?? { id: model, label: model, efforts: Object.keys(EFFORTS) };
-export const engineLabel = (engine) => `${modelOf(engine).label}, ${tr(EFFORTS[engine.effort]).toLocaleLowerCase('az')}`;
+export const engineLabel = (engine) => {
+  const { label, efforts } = modelOf(engine);
+  return efforts.length ? `${label}, ${tr(EFFORTS[engine.effort]).toLocaleLowerCase('az')}` : label;
+};
+
+/** The same effort, or the nearest lower one the model knows. Some models have no effort, and then the choice waits for the next one. */
+function fitEffort(wanted = 'low', efforts) {
+  const order = Object.keys(EFFORTS);
+  if (!efforts.length || efforts.includes(wanted)) return wanted;
+  return efforts.findLast((e) => order.indexOf(e) < order.indexOf(wanted)) ?? efforts[0];
+}
 
 /** Corrects an engine choice so it names something that is really installed. */
 export function fitEngine(engine = {}) {
@@ -26,5 +36,5 @@ export function fitEngine(engine = {}) {
   const provider = (usable.find((p) => p.id === engine.provider) ?? usable[0] ?? PROVIDERS[0]).id;
   const { models } = state.engines[provider];
   const model = models.find((m) => m.id === engine.model) ?? models[0] ?? { id: 'opus', efforts: ['low'] };
-  return { provider, model: model.id, effort: model.efforts.includes(engine.effort) ? engine.effort : model.efforts[0] };
+  return { provider, model: model.id, effort: fitEffort(engine.effort, model.efforts) };
 }
