@@ -42,7 +42,7 @@ macOS-da sınanıb. Linux-da da işləməlidir, Windows yoxlanmayıb.
 ## Subagentlər
 
 Subagent topicdən ayrı yaşayır və bir neçə topicə qoşula bilər. Adına, şəklinə və ya masadakı yerinə klik edəndə səhifəsi açılır:
-- **Model:** Claude və ya Codex, model, effort. İstənilən vaxt dəyişir, növbəti mesajdan işləyir. Claude modelində versiya da seçilir: "Ən yeni" yeni versiyaya özü keçir, konkret versiya (məsələn, Opus 4.8) isə dəyişmir. Siyahını quraşdırdığınız Claude Code verir.
+- **Model:** Claude və ya Codex, model, effort. İstənilən vaxt dəyişir, növbəti mesajdan işləyir. Versiya da seçilir: "Ən yeni" yeni versiyaya özü keçir, konkret versiya (məsələn, Opus 4.8 və ya GPT-6 Sol) isə dəyişmir. Siyahını quraşdırdığınız Claude Code və Codex verir.
 - **Portret:** yaradılanda agentin öz modeli SVG çəkir. Öz şəklinizi yükləyə və ya yenidən çəkdirə bilərsiniz.
 - **Xüsusi təlimat:** yalnız bu agent görür, bütün topiclərdə işləyir.
 - **Skilllər:** əvvəl `skills/` qovluğu, sonra [skills.sh](https://skills.sh) kataloqu yoxlanır, uyğunu yoxdursa agent özü yazır. Səhifədən seçmək və çıxarmaq olur.

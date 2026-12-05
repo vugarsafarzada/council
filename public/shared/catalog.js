@@ -66,6 +66,13 @@ export const PROVIDERS = [
 ];
 export const EFFORTS = { minimal: l('Minimal', 'Minimal', 'Минимум'), low: l('Aşağı', 'Low', 'Низкий'), medium: l('Orta', 'Medium', 'Средний'), high: l('Yüksək', 'High', 'Высокий'), xhigh: l('Çox yüksək', 'Very high', 'Очень высокий'), max: l('Maksimum', 'Maximum', 'Максимум') };
 
+/** The same effort, or the nearest lower one the model knows. Some models have no effort, and then the choice waits for the next one. */
+export function fitEffort(wanted = 'low', efforts = []) {
+  const order = Object.keys(EFFORTS);
+  if (!efforts.length || efforts.includes(wanted)) return wanted;
+  return efforts.findLast((e) => order.indexOf(e) < order.indexOf(wanted)) ?? efforts[0];
+}
+
 /** `rounds` is how many times the floor goes around after one message from the boss. */
 export const DEPTHS = [
   { id: 'short', label: l('Qısa', 'Short', 'Коротко'), hint: l('Hərə bir dəfə', 'Once each', 'По одному разу'), icon: 'message-circle', rounds: 1 },

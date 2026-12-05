@@ -32,7 +32,7 @@ export function enginePicker(value, onChange) {
     // Models with versions are chosen by family first. The button of the chosen family carries the chosen version.
     const families = models.filter((m) => m.latest);
     const options = families.length
-      ? families.map((m) => (m.family === own.family ? { id: own.id, label: own.label } : { id: m.id, label: m.label }))
+      ? models.filter((m) => m.latest || !m.family).map((m) => (m.family && m.family === own.family ? { id: own.id, label: own.label } : { id: m.id, label: m.label }))
       : models.map((m) => ({ id: m.id, label: m.label }));
     // A model that has since disappeared from the list is still shown, so nothing changes silently.
     if (!options.some((o) => o.id === own.id)) options.unshift({ id: own.id, label: own.label });

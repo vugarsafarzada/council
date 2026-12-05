@@ -1,7 +1,7 @@
 // Council: what the browser knows, shared by every view.
 // Author: Vugar Safarzada
 import { tr, t } from './i18n.js';
-import { EFFORTS, PROVIDERS } from '/shared/catalog.js';
+import { EFFORTS, PROVIDERS, fitEffort } from '/shared/catalog.js';
 
 export const state = { boss: null, agents: new Map(), topics: new Map(), engines: null, skills: [], specialties: [], sandbox: false, waiting: new Set() };
 
@@ -22,13 +22,6 @@ export const engineLabel = (engine) => {
   const { label, efforts } = modelOf(engine);
   return efforts.length ? `${label}, ${tr(EFFORTS[engine.effort]).toLocaleLowerCase('az')}` : label;
 };
-
-/** The same effort, or the nearest lower one the model knows. Some models have no effort, and then the choice waits for the next one. */
-function fitEffort(wanted = 'low', efforts) {
-  const order = Object.keys(EFFORTS);
-  if (!efforts.length || efforts.includes(wanted)) return wanted;
-  return efforts.findLast((e) => order.indexOf(e) < order.indexOf(wanted)) ?? efforts[0];
-}
 
 /** Corrects an engine choice so it names something that is really installed. */
 export function fitEngine(engine = {}) {

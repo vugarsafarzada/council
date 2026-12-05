@@ -8,7 +8,8 @@ import { isPrivateAddress, cleanName } from '../lib/files.js';
 import { cleanSvg, snapColor } from '../lib/avatar.js';
 import { splitCommand } from '../lib/agents.js';
 import { parseSkillLink } from '../lib/skill-link.js';
-import { claudeModels } from '../lib/engine.js';
+import { claudeModels, codexModels } from '../lib/engine.js';
+import { fitEffort } from '../public/shared/catalog.js';
 
 const people = [{ id: 'a', name: 'Aysel' }, { id: 'i', name: 'İlham' }, { id: 'r', name: 'Rəşad' }];
 
@@ -125,4 +126,23 @@ test('the models of Claude Code are read with their versions', () => {
   assert.deepEqual(list.map((m) => [m.id, m.label, m.latest]), [['opus', 'Opus 5.5', true], ['claude-opus-5-5', 'Opus 5.5', false], ['claude-opus-4-8', 'Opus 4.8', false], ['haiku', 'Haiku 4.5', true], ['claude-haiku-4-5-20251001', 'Haiku 4.5', false]]);
   assert.deepEqual([list[0].family, list[0].version, list[0].efforts, list[3].efforts], ['Opus', '5.5', ['low', 'high'], []]);
   for (const broken of [null, '', '{}', '{"response":{"response":{"models":"x"}}}']) assert.deepEqual(claudeModels(broken), []);
+});
+
+test('the models of Codex are grouped, and the newest version of each can be followed', () => {
+  const model = (slug, display_name, efforts, visibility = 'list') => ({ slug, display_name, visibility, supported_reasoning_levels: efforts.map((effort) => ({ effort })) });
+  const list = codexModels(JSON.stringify({ models: [
+    model('gpt-6-sol', 'GPT-6-Sol', ['low', 'high', 'ultra']), model('gpt-6.1-terra', 'GPT-6.1 Terra', ['low']), model('gpt-10-sol', 'GPT-10-Sol', ['low']), model('gpt-5.6-sol', 'GPT-5.6-Sol', ['low'], 'hide'), model('gpt-reserve', 'GPT-Reserve', ['low']),
+  ] }));
+  assert.deepEqual(list.map((m) => [m.id, m.label, m.runs]), [
+    ['latest:sol', 'GPT-10 Sol', 'gpt-10-sol'], ['gpt-6-sol', 'GPT-6 Sol', undefined], ['latest:terra', 'GPT-6.1 Terra', 'gpt-6.1-terra'], ['gpt-6.1-terra', 'GPT-6.1 Terra', undefined], ['gpt-10-sol', 'GPT-10 Sol', undefined], ['gpt-reserve', 'GPT-Reserve', undefined],
+  ]);
+  assert.deepEqual(list[1].efforts, ['low', 'high']);
+  for (const broken of [null, '', '{}', 'x']) assert.deepEqual(codexModels(broken), []);
+});
+
+test('an effort the model does not know becomes the nearest lower one', () => {
+  assert.equal(fitEffort('xhigh', ['low', 'medium', 'high', 'max']), 'high');
+  assert.equal(fitEffort('low', ['medium', 'high']), 'medium');
+  assert.equal(fitEffort('max', []), 'max');
+  assert.equal(fitEffort(undefined, ['low']), 'low');
 });
