@@ -56,6 +56,7 @@ Tested on macOS. It should work on Linux. Windows has not been tested.
 | `@Maya` | Everyone sees it, only Maya answers |
 | `@all` | Every member answers |
 | `#Topic name` | Opens the conversation of another topic to this table, up to that moment |
+| `/goal` and a text | The members keep working until that goal is reached |
 
 ![Choosing who sits at the table](docs/new-topic.png)
 
@@ -72,6 +73,18 @@ Tested on macOS. It should work on Linux. Windows has not been tested.
 - **Azerbaijani, English and Russian** interface, light and dark themes, phone layout. Agents start in the interface language and follow you when you switch.
 
 ![The page of one agent](docs/agent.png)
+
+## Goals
+
+Without a goal a discussion ends after the rounds you chose. With one it goes on by itself. Type `/goal` and what you want to reach, or press the target button. Say what counts as finished, because that is what decides the end.
+
+- Whenever the conversation pauses, a facilitator you do not see in the chat reads it and decides who takes the next step. It uses the model of one of the members at low effort.
+- When only you can answer something, a member asks you and the work waits. Your answer starts it again, or let them go on without it.
+- The goal ends when the chat shows proof: a finished file, a decision, a command that passed. Plans and promises do not count.
+- The bar above the chat shows the current step. Pause, continue, change or delete the goal there, or with `/goal pause`, `/goal resume` and `/goal delete`. The stop button pauses it too.
+- It pauses by itself after 40 steps without a word from you, when nobody has anything new to say, after an error, and when the server restarts.
+
+A goal can use a lot of your Claude or Codex limit, since every step is at least two model calls.
 
 ## Working on a project
 
@@ -124,7 +137,7 @@ Plain HTML, CSS and JavaScript in the browser, plain Node.js on the server, no d
 | Path | Content |
 | --- | --- |
 | `public/` | The interface. Texts in all languages are in `public/js/strings.js` |
-| `server.js`, `lib/` | Server, turn taking, Claude and Codex engines, skills, MCP and files. The project folder is in `lib/workspace.js`, the sandbox in `lib/sandbox.js` |
+| `server.js`, `lib/` | Server, turn taking, goals, Claude and Codex engines, skills, MCP and files. The project folder is in `lib/workspace.js`, the sandbox in `lib/sandbox.js` |
 | `data/`, `skills/` | Created on your computer, never committed |
 | `test/` | `npm test` |
 

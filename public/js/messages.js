@@ -10,7 +10,7 @@ import { findMentions, findTopicRefs, findMessageRefs, formatBytes } from '/shar
 import { REACTIONS } from '/shared/catalog.js';
 
 const KIND_ICON = { image: 'image', pdf: 'file-text', audio: 'music', video: 'film', text: 'file-code', file: 'file' };
-const NOTE_ICON = { joined: 'user-plus', joined_history: 'user-plus', joined_fresh: 'user-plus', left: 'user-minus', history_opened: 'history', folder_read: 'folder-open', folder_write: 'folder-open', folder_full: 'folder-open', folder_off: 'folder-x' };
+const NOTE_ICON = { joined: 'user-plus', joined_history: 'user-plus', joined_fresh: 'user-plus', left: 'user-minus', history_opened: 'history', folder_read: 'folder-open', folder_write: 'folder-open', folder_full: 'folder-open', folder_off: 'folder-x', goal_limit: 'target', goal_stuck: 'target', goal_nobody: 'target' };
 export const fileIcon = (file) => KIND_ICON[file.kind] ?? 'file';
 
 const duration = (s) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
@@ -68,7 +68,8 @@ export function fileCard(topicId, file) {
 
 function noteNode(message, ctx) {
   const { key, params } = message.note;
-  const text = key === 'turn_failed' ? `${t('note.turn_failed', params)} ${errorText({ code: params.code, params })}` : t(`note.${key}`, params);
+  const text = params.code ? `${t(`note.${key}`, params)} ${errorText({ code: params.code, params })}` : t(`note.${key}`, params);
+  if (key === 'goal_done') return h('div', { class: 'goal-reached' }, h('span', { class: 'goal-icon' }, icon('target')), h('div', {}, h('b', {}, t('note.goal_done')), params.text && h('p', {}, params.text)));
   if (NOTE_ICON[key]) return h('div', { class: 'info-msg' }, icon(NOTE_ICON[key]), h('span', {}, text));
   return h('div', { class: 'system-msg' }, icon('triangle-alert'), h('span', {}, text),
     message.retry && h('button', { type: 'button', class: 'btn btn-small', onclick: ctx.onRetry }, icon('rotate-ccw'), t('retry')));
@@ -112,6 +113,7 @@ export function messageNode(message, previous, ctx) {
   const media = message.attachments.filter((f) => f.kind === 'image' || f.kind === 'video');
   const others = message.attachments.filter((f) => !media.includes(f));
   const bubble = h('div', { class: 'bubble' },
+    message.goal && h('span', { class: 'goal-tag' }, icon('target'), t('goal')),
     quoted && h('button', { type: 'button', class: 'quote', onclick: () => ctx.onJump(quoted.id) },
       h('b', {}, icon('reply'), agentById(quoted.author).name),
       h('span', {}, brief(quoted))),

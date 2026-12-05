@@ -21,7 +21,7 @@ const PORTRAIT = '<svg viewBox="0 0 96 96"><rect width="96" height="96" fill="#f
 const ENGINES = { claude: { ok: true, models: [] }, codex: { ok: true, models: [] } };
 
 /** `script(name, prompt, options, log)` plays the part of the model. */
-export async function setup(t, script, { catalog, net, meta, broken, agents = ['Aysel', 'Tural', 'Nigar'], brief = 'Açılış sözü' } = {}) {
+export async function setup(t, script, { catalog, net, meta, broken, judge, agents = ['Aysel', 'Tural', 'Nigar'], brief = 'Açılış sözü' } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'council-test-'));
   const log = [];
   let quiet = true;
@@ -33,6 +33,7 @@ export async function setup(t, script, { catalog, net, meta, broken, agents = ['
     if (props.local) return { local: [], remote: ['o/r/good'] };
     if (props.body) return { slug: 'written', description: 'd', body: 'Body \u2014 text' };
     if (props.svg) return { svg: PORTRAIT };
+    if (props.evidence) return { evidence: '', steps: [], note: '', ...(await judge(options, log)) };
     if (quiet) return pass;
     const name = options.system.match(/^You are ([^,]+),/)[1];
     const mode = { addressed: /addressed you directly/, followup: /floor is open/, welcome: /just opened/, joined: /just added you/ };

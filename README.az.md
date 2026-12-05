@@ -88,6 +88,18 @@ Yeni topic ekranında və ya sağdakı paneldə **Qovluq qoş** düyməsini bas�
 - `.env`, şəxsi açar və buna bənzər fayllar fayl alətlərinə bağlıdır. Layihənin içindəkiləri əmrlər oxuya bilir, çünki proqramınız onlarsız işləmir.
 - Qovluq topicə aiddir: həmin topicin bütün üzvləri eyni qovluqda işləyir, başqa topiclər onu görmür.
 
+## Goal
+
+Goal olmayanda müzakirə seçdiyiniz dövrələrdən sonra dayanır. Goal olanda özü davam edir. `/goal` yazıb nəyə çatmaq istədiyinizi əlavə edin, ya da hədəf düyməsini basın. Nəyin hazır sayılacağını da yazın, sonu bu müəyyən edir.
+
+- **Aparıcı:** söhbət hər dəfə dayananda çatda görünməyən aparıcı onu oxuyur və növbəti addımı kimin atacağına qərar verir. Üzvlərdən birinin modelini aşağı effort ilə işlədir.
+- **Sizə sual:** cavabı yalnız siz bilirsinizsə, üzvlərdən biri soruşur və iş gözləyir. Cavabınız onu yenidən başladır. "Cavabsız davam etsinlər" də seçmək olur.
+- **Son:** goala çatıldığını çatda sübut göstərməlidir: hazır fayl, qərar, uğurla bitən əmr. Plan və vəd sayılmır.
+- **İdarə:** çatın üstündəki zolaq cari addımı göstərir. Oradan, ya da `/goal dayandır`, `/goal davam`, `/goal sil` ilə idarə olunur. "Dayandır" düyməsi goalı da dayandırır.
+- **Özü dayanır:** sizdən söz olmadan 40 addım atılanda, heç kim yeni söz deməyəndə, xəta olanda və server yenidən başlayanda.
+
+Goal Claude və ya Codex limitinizi çox xərcləyə bilər: hər addım ən azı iki model çağırışıdır.
+
 ## Fayl göndərmək
 
 Şəkli, PDF-i və ya medianı sürükləyib buraxın, düymə ilə seçin, ya da açıq çatın istənilən yerində yapışdırın (Cmd+V). Sonra mətni yazmağa davam edin, hamısı bir mesaj kimi gedir. Yükləmə bitməmiş Enter bassanız, mesaj yükləmə bitən kimi göndərilir.

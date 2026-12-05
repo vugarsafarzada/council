@@ -73,6 +73,7 @@ function preview(topic) {
   if (topic.status === 'failed') return [icon('triangle-alert'), t('prep_failed')];
   if (state.waiting.has(topic.id)) return [icon('shield-question-mark'), t('approval_waits')];
   if (speakers.length) return [h('span', { class: 'dots' }, h('i'), h('i'), h('i')), speakers.length > 1 ? t('answering_many', { n: speakers.length }) : t('answering', { name: speakers[0].name })];
+  if (topic.goal === 'waiting') return [icon('circle-question-mark'), t('goal_waits')];
   if (!topic.last) return [icon('sparkles'), t('not_started')];
   const who = topic.last.author === state.boss.id ? t('you') : agentById(topic.last.author).name;
   return [`${who}: ${topic.last.text.replace(/[*`>]/g, '').replace(/\s+/g, ' ') || t(topic.last.work ? 'did_work' : 'sent_file')}`];
@@ -89,7 +90,7 @@ function paintTopics() {
     return h('a', { class: 'topic', href: `#/t/${x.id}`, 'aria-current': x.id === openId ? 'page' : null },
       h('span', { class: 'topic-faces', dataset: { count: faces.length } }, faces.map((a) => avatar(a))),
       h('span', { class: 'topic-text' },
-        h('span', { class: 'topic-top' }, h('b', {}, x.title), h('time', {}, shortWhen(x.updatedAt))),
+        h('span', { class: 'topic-top' }, h('b', {}, x.title), x.goal && h('span', { class: 'topic-goal', dataset: { status: x.goal }, title: t('goal') }, icon(x.goal === 'done' ? 'check' : 'target')), h('time', {}, shortWhen(x.updatedAt))),
         h('span', { class: 'topic-last' }, h('span', { class: 'topic-preview' }, preview(x)), unread > 0 && h('span', { class: 'unread', 'aria-label': t('unread', { n: unread }) }, String(unread)))));
   }) : [h('p', { class: 'hint' }, t(term ? 'topic_search_none' : 'topics_none'))]));
 }
@@ -195,7 +196,12 @@ function onEvent(event) {
     const agent = state.agents.get(event.agentId);
     if (agent) agent.step = { stage: event.stage, detail: event.detail };
   }
-  if (event.summary) topics.set(id, event.summary);
+  if (event.summary) {
+    const before = topics.get(id)?.goal;
+    topics.set(id, event.summary);
+    const { goal, title } = event.summary;
+    if (id !== openId && before && before !== goal && ['waiting', 'done'].includes(goal)) toast(t(goal === 'done' ? 'goal_toast_done' : 'goal_toast_waits', { name: title }), 'target');
+  }
   if (event.type === 'typing' || event.type === 'run') activity.set(id, { ...activity.get(id), ...(event.type === 'typing' ? { typing: event.typing } : { running: event.running }) });
   if (event.type === 'work') {
     const isNew = event.approvals.length && !state.waiting.has(id);

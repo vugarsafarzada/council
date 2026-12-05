@@ -13,6 +13,7 @@ import { Toolbox } from './lib/mcp.js';
 import { Council } from './lib/council.js';
 import { runAgent, checkEngines } from './lib/engine.js';
 import { saveStream, typeOf } from './lib/files.js';
+import { GOAL_LENGTH } from './lib/goal.js';
 import { listFolders, readChange, checkFolder } from './lib/workspace.js';
 import { lineDiff, hunks } from './public/shared/diff.js';
 import { LANGS, DEPTHS, TURNS, FOLDER_ACCESS, REACTIONS, MAX_AGENTS } from './public/shared/catalog.js';
@@ -90,6 +91,11 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
   const later = (promise) => promise?.catch((error) => console.error(error));
 
   for (const { topic } of store.topics.values()) {
+    // Nobody may be at the computer after a restart, so work on a goal goes on when the boss says so.
+    if (topic.goal?.status === 'active') {
+      Object.assign(topic.goal, { status: 'paused', reason: 'restarted' });
+      store.saveTopic(topic.id);
+    }
     if (topic.status === 'preparing') {
       Object.assign(topic, { status: 'failed', error: { code: 'restarted', params: {} } });
       store.saveTopic(topic.id);
@@ -253,10 +259,21 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
         return attachment;
       });
       if (!text && !files.length) throw refuse(400, 'message_empty');
+      const goal = body.goal === true;
+      if (goal && !text) throw refuse(400, 'goal_empty');
+      if (goal && text.length > GOAL_LENGTH) throw refuse(400, 'goal_long', { max: GOAL_LENGTH });
+      if (goal && !council.members(id).length) throw refuse(400, 'members_required');
       files.forEach((f) => uploads.delete(`${id}/${f.file}`));
       const replyTo = messages.some((m) => m.id === body.replyTo) ? body.replyTo : null;
-      return { message: council.fromBoss(id, { text, attachments: files, replyTo, refs: Array.isArray(body.refs) ? body.refs : [] }) };
+      return { message: council.fromBoss(id, { text, attachments: files, replyTo, refs: Array.isArray(body.refs) ? body.refs : [], goal }) };
     }],
+    ['POST', /^\/api\/topics\/([\w-]+)\/goal\/(pause|resume)$/, (req, id, action) => {
+      needReady(id);
+      if (action === 'pause') council.pauseGoal(id);
+      else council.resumeGoal(id);
+      return { ok: true };
+    }],
+    ['DELETE', /^\/api\/topics\/([\w-]+)\/goal$/, (req, id) => { needReady(id); council.removeGoal(id); return { ok: true }; }],
     ['POST', /^\/api\/topics\/([\w-]+)\/reactions$/, async (req, id) => {
       need(id);
       const body = await readJson(req);

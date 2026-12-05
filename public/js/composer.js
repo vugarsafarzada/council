@@ -1,10 +1,11 @@
-// Council: message box with attachments, replies, @mentions and #topics.
+// Council: message box with attachments, replies, @mentions, #topics and the /goal command.
 // Author: Vugar Safarzada
 import { h, icon, iconButton, avatar, toast } from './dom.js';
 import { api, upload } from './api.js';
 import { fileIcon } from './messages.js';
 import { t } from './i18n.js';
 import { state, agentById, membersOf, labelOf } from './state.js';
+import { goalCommand, goalAction, goalDialog } from './goal.js';
 import { formatBytes } from '/shared/text.js';
 
 const drafts = new Map();
@@ -44,6 +45,7 @@ export function createComposer({ getTopic, onSent }) {
       iconButton('paperclip', t('attach'), () => picker.click()),
       iconButton('at-sign', t('mention'), () => sign('@')),
       iconButton('hash', t('topic_link'), () => sign('#'), 'hash-btn'),
+      iconButton('target', t('goal'), () => goalDialog(getTopic()), 'goal-btn'),
       input, stop, send, picker));
 
   /** The text of the message comes next, so the cursor goes back. On phones that would open the keyboard. */
@@ -71,11 +73,24 @@ export function createComposer({ getTopic, onSent }) {
 
   // Suggestions for @people and #topics
   const query = () => input.value.slice(0, input.selectionStart).match(/(?:^|[\s(])([@#])([^\n@#]{0,60})$/u);
+  /** What "/" offers at the beginning of a message. */
+  function commands() {
+    const match = input.value.match(/^\/(\w*)$/);
+    if (!match || !'goal'.startsWith(match[1].toLowerCase())) return [];
+    const { goal } = getTopic();
+    const act = (action) => () => { input.value = ''; paint(); goalAction(getTopic(), action); };
+    return [
+      { icon: 'target', name: '/goal', label: t(goal ? 'goal_change' : 'goal_text_short'), run: () => { input.value = '/goal '; input.dispatchEvent(new Event('input')); input.focus(); } },
+      goal?.status === 'active' && { icon: 'pause', name: `/goal ${t('goal_word_pause')}`, label: t('goal_pause'), run: act('pause') },
+      ['paused', 'waiting'].includes(goal?.status) && { icon: 'play', name: `/goal ${t('goal_word_resume')}`, label: t('goal_resume'), run: act('resume') },
+      goal && { icon: 'trash-2', name: `/goal ${t('goal_word_remove')}`, label: t('goal_remove'), run: act('remove') },
+    ].filter(Boolean);
+  }
   const fold = (value) => value.toLocaleLowerCase('az');
   function suggest() {
     const match = query();
     const term = match ? fold(match[2]) : '';
-    if (!match) options = [];
+    if (!match) options = commands();
     else if (match[1] === '@') {
       options = [{ id: 'all', name: 'all', label: t('all_hint') }, ...membersOf(getTopic())].filter((a) => fold(a.name).startsWith(term));
     } else {
@@ -88,10 +103,14 @@ export function createComposer({ getTopic, onSent }) {
     menu.replaceChildren(...head, ...options.map((a, i) => h('button', {
       type: 'button', role: 'option', class: 'mention-option', 'aria-selected': String(i === picked),
       onpointerdown: (e) => { e.preventDefault(); choose(a); },
-    }, a.topic ? h('span', { class: 'avatar avatar-all' }, icon('hash')) : a.id === 'all' ? h('span', { class: 'avatar avatar-all' }, icon('users')) : avatar(a), h('b', {}, a.name), h('span', {}, a.topic || a.id === 'all' ? a.label : labelOf(a)))));
+    }, a.run ? h('span', { class: 'avatar avatar-all' }, icon(a.icon)) : a.topic ? h('span', { class: 'avatar avatar-all' }, icon('hash')) : a.id === 'all' ? h('span', { class: 'avatar avatar-all' }, icon('users')) : avatar(a), h('b', {}, a.name), h('span', {}, a.run || a.topic || a.id === 'all' ? a.label : labelOf(a)))));
     menu.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }
   function choose(option) {
+    if (option.run) {
+      menu.hidden = true;
+      return option.run();
+    }
     const match = query();
     if (!match) return;
     if (option.topic) linked.add(option.id);
@@ -154,10 +173,19 @@ export function createComposer({ getTopic, onSent }) {
     waiting = files.some((f) => !f.done);
     paint();
     if (send.disabled) return;
+    const command = goalCommand(input.value);
+    if (command && command.action !== 'set') {
+      input.value = '';
+      suggest();
+      paint();
+      if (command.action === 'open') goalDialog(getTopic());
+      else goalAction(getTopic(), command.action);
+      return;
+    }
     sending = true;
     paint();
     try {
-      await api('POST', `/topics/${id}/messages`, { text: input.value, attachments: files.map((f) => f.result.file), replyTo: reply?.id, refs: [...linked] });
+      await api('POST', `/topics/${id}/messages`, { ...(command ? { text: command.text, goal: true } : { text: input.value }), attachments: files.map((f) => f.result.file), replyTo: reply?.id, refs: [...linked] });
       input.value = '';
       files = [];
       tray.replaceChildren();

@@ -8,6 +8,7 @@ import { createTable } from './table.js';
 import { createComposer } from './composer.js';
 import { depthChoices, turnsChoices, addMemberDialog } from './pickers.js';
 import { stageInfo } from './agents.js';
+import { createGoalBar, goalDialog, goalAction } from './goal.js';
 import { folderSection, approvalCard, connectFolder } from './folder.js';
 import { messageNode, openFile, fileIcon } from './messages.js';
 
@@ -109,6 +110,7 @@ export function chatView({ topic, messages, live }) {
     status.textContent = topic.status === 'preparing' ? t('preparing')
       : now.length > 1 ? t('answering_many', { n: now.length })
       : now.length ? `${now[0][0].name} ${t(`doing.${now[0][1]}`)}`
+      : live.steering ? t('goal_checking')
       : live.running ? t('discussing') : t('members_and_you', { n: members.length });
     stack.replaceChildren(...members.slice(0, 5).map((a) => avatar(a, speaking.has(a.id) ? 'is-speaking' : '')), ...(members.length > 5 ? [h('span', { class: 'stack-more' }, `+${members.length - 5}`)] : []));
     table.update({ people: members, active: speaking, text: now.length > 1 ? t('members_n', { n: now.length }) : now.length ? now[0][0].name : live.running ? t('discussion') : t('your_word') });
@@ -116,6 +118,8 @@ export function chatView({ topic, messages, live }) {
 
   const memberList = h('ul', { class: 'members' });
   const fileList = h('div', { class: 'files' });
+  const goalBar = createGoalBar();
+  const paintGoal = () => goalBar.update(topic, live.steering);
   const folder = h('div', { class: 'folder' });
   const paintFolder = () => folder.replaceChildren(...folderSection(topic, live.processes));
   const set = (key) => (value) => api('PATCH', `/topics/${topic.id}`, { [key]: value }).catch((e) => toast(e.message));
@@ -123,7 +127,8 @@ export function chatView({ topic, messages, live }) {
     h('header', { class: 'panel-head' }, h('h2', {}, t('table')), iconButton('x', t('close'), () => togglePanel(false))),
     h('div', { class: 'panel-scroll' }, table.el,
       h('h3', {}, icon('users'), t('members')), memberList,
-      h('button', { type: 'button', class: 'btn btn-small', onclick: () => addMemberDialog({ topic }) }, icon('user-plus'), t('member_add')),
+      h('div', { class: 'panel-tools' }, h('button', { type: 'button', class: 'btn btn-small', onclick: () => addMemberDialog({ topic }) }, icon('user-plus'), t('member_add')),
+        h('button', { type: 'button', class: 'btn btn-small', onclick: () => goalDialog(topic) }, icon('target'), t('goal'))),
       h('h3', {}, icon('folder-code'), t('folder')), folder,
       h('h3', {}, icon('paperclip'), t('files')), fileList,
       h('h3', {}, icon('users'), t('turns')), turnsChoices(topic.turns, set('turns')),
@@ -208,9 +213,13 @@ export function chatView({ topic, messages, live }) {
     } else if (!messages.length && !live.running) {
       tail.append(h('div', { class: 'first' }, icon('hand'), h('h2', {}, t('first_title')), h('p', {}, t('first_text')),
         h('div', { class: 'first-people' }, members.map((a) => h('button', { type: 'button', class: 'btn', onclick: () => composer.mention(a) }, avatar(a), a.name))),
-        !topic.workspace && h('button', { type: 'button', class: 'btn btn-small', onclick: () => connectFolder(topic) }, icon('folder-plus'), t('folder_connect'))));
+        h('div', { class: 'first-tools' }, h('button', { type: 'button', class: 'btn btn-small', onclick: () => goalDialog(topic) }, icon('target'), t('goal_set')),
+          !topic.workspace && h('button', { type: 'button', class: 'btn btn-small', onclick: () => connectFolder(topic) }, icon('folder-plus'), t('folder_connect')))));
     } else if (!live.running && members.length && (last.author !== 'system' || (last.note.key === 'turn_failed' && !last.retry))) {
-      tail.append(h('button', { type: 'button', class: 'btn btn-small resume', onclick: resume }, icon('fast-forward'), t('resume')));
+      const status = topic.goal?.status;
+      tail.append(['paused', 'waiting'].includes(status)
+        ? h('button', { type: 'button', class: 'btn btn-small resume', onclick: () => goalAction(topic, 'resume') }, icon(status === 'paused' ? 'play' : 'fast-forward'), t(status === 'paused' ? 'goal_resume' : 'goal_without'))
+        : h('button', { type: 'button', class: 'btn btn-small resume', onclick: resume }, icon('fast-forward'), t('resume')));
     }
     if (follow) toBottom(true);
   }
@@ -222,7 +231,8 @@ export function chatView({ topic, messages, live }) {
       composer.setRunning(live.running);
       paintFeed();
       scroller.replaceChildren(h('div', { class: 'feed-inner' }, feed, tail));
-      body.replaceChildren(scroller, jump, composer.el);
+      body.replaceChildren(goalBar.el, scroller, jump, composer.el);
+      paintGoal();
       paintTail();
       requestAnimationFrame(() => toBottom(false));
     } else {
@@ -282,7 +292,7 @@ export function chatView({ topic, messages, live }) {
         members = membersOf(topic);
         if (changed) mount();
         else if (topic.status !== 'ready') paintPrep();
-        else paintTail();
+        else { paintGoal(); paintTail(); }
         paintHeader();
         paintMembers();
         paintFolder();
@@ -316,6 +326,10 @@ export function chatView({ topic, messages, live }) {
         live.typing = event.typing;
         paintHeader();
         paintTail();
+      } else if (event.type === 'steer') {
+        live.steering = event.steering;
+        paintGoal();
+        paintHeader();
       } else if (event.type === 'work') {
         Object.assign(live, { approvals: event.approvals, processes: event.processes });
         paintFolder();
