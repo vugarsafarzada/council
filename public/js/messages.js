@@ -15,14 +15,38 @@ export const fileIcon = (file) => KIND_ICON[file.kind] ?? 'file';
 
 const duration = (s) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
 
+/** Markdown is shown the way it is meant to be read. The plain text is one click away. */
+function markdownView(url, swap) {
+  const body = h('div', { class: 'viewer-body viewer-doc', tabindex: '0' }, h('p', { class: 'doc-wait' }, icon('loader-circle', 'spin')));
+  let source = null;
+  let plain = false;
+  const paint = () => body.replaceChildren(plain ? h('pre', { class: 'doc-source' }, source) : h('article', { class: 'doc md', html: renderMarkdown(source) }));
+  fetch(url).then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status)))).then((text) => { source = text; paint(); }, () => body.replaceChildren(h('p', { class: 'doc-wait' }, t('err.not_found'))));
+  const toggle = iconButton('code', t('doc_source'), () => {
+    if (source === null) return;
+    plain = !plain;
+    toggle.replaceChildren(icon(plain ? 'book-open' : 'code'));
+    toggle.setAttribute('aria-label', t(plain ? 'doc_preview' : 'doc_source'));
+    toggle.title = t(plain ? 'doc_preview' : 'doc_source');
+    toggle.setAttribute('aria-pressed', String(plain));
+    paint();
+    body.scrollTop = 0;
+  });
+  swap(toggle);
+  return body;
+}
+
 export function openFile(topicId, file) {
   const url = fileUrl(topicId, file);
-  const bar = h('header', { class: 'viewer-bar' }, icon(fileIcon(file)), h('b', {}, file.name),
+  const tools = h('span', { class: 'viewer-tools' });
+  const bar = h('header', { class: 'viewer-bar' }, icon(fileIcon(file)), h('b', {}, file.name), tools,
     h('a', { class: 'icon-btn', href: fileUrl(topicId, file, { download: true }), 'aria-label': t('download'), title: t('download') }, icon('download')),
     h('a', { class: 'icon-btn', href: url, target: '_blank', rel: 'noopener', 'aria-label': t('open_tab'), title: t('open_tab') }, icon('external-link')),
     iconButton('x', t('close'), () => dialog.close()));
-  const body = file.kind === 'image' ? h('img', { src: url, alt: file.name }) : h('iframe', { src: url, title: file.name });
-  const dialog = openDialog([bar, h('div', { class: 'viewer-body', onclick: (e) => { if (e.target === e.currentTarget) dialog.close(); } }, body)], { cls: 'viewer', label: file.name });
+  const markdown = /\.(md|markdown)$/i.test(file.file);
+  const body = markdown ? markdownView(url, (button) => tools.append(button))
+    : h('div', { class: 'viewer-body', onclick: (e) => { if (e.target === e.currentTarget) dialog.close(); } }, file.kind === 'image' ? h('img', { src: url, alt: file.name }) : h('iframe', { src: url, title: file.name }));
+  const dialog = openDialog([bar, body], { cls: 'viewer', label: file.name });
 }
 
 function audioPlayer(url, file) {

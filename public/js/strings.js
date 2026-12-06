@@ -159,6 +159,8 @@ export const STRINGS = {
   reaction: ['Reaksiya', 'Reaction', 'Реакция'],
   download: ['Endir', 'Download', 'Скачать'],
   download_name: ['{name} faylını endir', 'Download {name}', 'Скачать {name}'],
+  doc_source: ['Mətn kimi göstər', 'Show as plain text', 'Показать как текст'],
+  doc_preview: ['Səliqəli göstər', 'Show formatted', 'Показать оформленным'],
   open_tab: ['Yeni pəncərədə aç', 'Open in a new tab', 'Открыть в новой вкладке'],
   zoom: ['{name} şəklini böyüt', 'Enlarge {name}', 'Увеличить {name}'],
   play: ['Oynat', 'Play', 'Воспроизвести'],
