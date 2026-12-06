@@ -10,7 +10,7 @@ Made by Vugar Safarzada.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/chat-dark.png">
-  <img alt="Three specialists discuss a coffee brand, one of them sends a sketch of the label" src="docs/chat.png">
+  <img alt="Three specialists work towards a goal for a coffee brand until it is reached" src="docs/chat.png">
 </picture>
 
 ## Run it
