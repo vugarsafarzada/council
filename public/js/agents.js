@@ -4,10 +4,9 @@ import { h, icon, iconButton, avatar, toast, confirmDialog, openDialog, shortWhe
 import { api, upload } from './api.js';
 import { t, tr, errorText } from './i18n.js';
 import { state, putAgent, activeAgents, topicsOf, labelOf, engineLabel } from './state.js';
-import { enginePicker, newAgentDialog, addMemberDialog } from './pickers.js';
+import { enginePicker, temperPicker, newAgentDialog, addMemberDialog } from './pickers.js';
 import { skillsDialog, skillIcon, skillUrl } from './skills.js';
 import { editSpecialtyDialog } from './specialties.js';
-import { TEMPERS } from '/shared/catalog.js';
 
 const STAGE = { search: 'package-search', choose: 'sliders-horizontal', install: 'package-plus', write: 'wand-sparkles', reuse: 'layers' };
 export const stageInfo = (agent) => {
@@ -168,7 +167,7 @@ export function agentView(id) {
     const own = state.specialties.some((s) => s.id === a.specialty && s.status !== 'preparing');
     label.replaceChildren(labelOf(a), ...(own ? [iconButton('pencil', t('specialty_edit'), () => editSpecialtyDialog(a.specialty))] : []));
   };
-  const temper = h('select', { class: 'field select', 'aria-label': t('temper'), onchange: () => save({ temper: temper.value }) }, TEMPERS.map((x) => h('option', { value: x.id, selected: x.id === agent.temper }, tr(x.label))));
+  const temper = temperPicker(agent, (value) => save(value));
   const instructions = autosave(h('textarea', { class: 'field', rows: '6', maxlength: '20000', placeholder: t('instructions_ph'), 'aria-label': t('instructions'), value: agent.instructions }), 'instructions');
 
   const prep = h('div', {});

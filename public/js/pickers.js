@@ -6,7 +6,7 @@ import { t, tr } from './i18n.js';
 import { state, putAgent, activeAgents, labelOf, engineLabel, fitEngine, modelOf } from './state.js';
 import { skillsDialog } from './skills.js';
 import { ownSpecialties, builtInSpecialties, matches, progressOf, specialtyTools, specialtyDialog, onSpecialties } from './specialties.js';
-import { NAMES, TEMPERS, PROVIDERS, EFFORTS, DEPTHS, TURNS } from '/shared/catalog.js';
+import { NAMES, TEMPERS, TEMPER_LENGTH, PROVIDERS, EFFORTS, DEPTHS, TURNS } from '/shared/catalog.js';
 
 export const depthChoices = (current, onChange) =>
   choices(DEPTHS.map((d) => ({ id: d.id, icon: d.icon, label: tr(d.label), hint: tr(d.hint) })), current, onChange, t('depth'));
@@ -56,6 +56,64 @@ export function enginePicker(value, onChange) {
   return el;
 }
 
+/** The label of a character. A written one is shortened to its first words. */
+export function temperLabel(agent) {
+  const text = agent.temper === 'custom' ? String(agent.temperText ?? '').trim().replace(/\s+/g, ' ') : '';
+  if (!text) return tr(TEMPERS.find((x) => x.id === agent.temper)?.label ?? TEMPERS[0].label);
+  return text.length > 28 ? `${text.slice(0, 27).trim()}\u2026` : text;
+}
+
+/**
+ * The character of an agent: a list, and a text box for "Other". `onChange({ temper, temperText })` is called when the
+ * choice changes and, for the text, after typing stops or the box is left.
+ */
+export function temperPicker(value, onChange) {
+  let temper = value.temper;
+  let text = value.temperText ?? '';
+  let timer = null;
+  const select = h('select', { class: 'field select', 'aria-label': t('temper') }, TEMPERS.map((x) => h('option', { value: x.id, selected: x.id === temper }, tr(x.label))));
+  const hint = h('p', { class: 'hint-text' });
+  const box = h('textarea', { class: 'field temper-text', rows: '5', maxlength: String(TEMPER_LENGTH), placeholder: t('temper_ph'), 'aria-label': t('temper_text'), value: text });
+  const count = h('span', { class: 'temper-count' });
+  const custom = h('div', { class: 'temper-custom' }, box, h('div', { class: 'temper-foot' }, h('span', { class: 'hint-text' }, t('temper_text_hint')), count));
+  const send = () => { clearTimeout(timer); onChange({ temper, temperText: text }); };
+  const paint = () => {
+    const own = temper === 'custom';
+    custom.hidden = !own;
+    hint.textContent = own && !text.trim() ? t('temper_empty') : tr(TEMPERS.find((x) => x.id === temper).hint);
+    hint.classList.toggle('warn', own && !text.trim());
+    count.textContent = `${text.length}/${TEMPER_LENGTH}`;
+  };
+  select.addEventListener('change', () => {
+    temper = select.value;
+    paint();
+    send();
+    if (temper === 'custom') requestAnimationFrame(() => box.focus());
+  });
+  box.addEventListener('input', () => {
+    text = box.value;
+    paint();
+    clearTimeout(timer);
+    timer = setTimeout(send, 900);
+  });
+  box.addEventListener('blur', () => { if (timer) send(); timer = null; });
+  paint();
+  return h('div', { class: 'temper' }, select, hint, custom);
+}
+
+export function temperDialog(value, onChange) {
+  const draft = { temper: value.temper, temperText: value.temperText ?? '' };
+  const done = h('button', { type: 'button', class: 'btn btn-strong', onclick: () => {
+    if (draft.temper === 'custom' && !draft.temperText.trim()) return dialog.querySelector('textarea').focus();
+    onChange(draft);
+    dialog.close();
+  } }, icon('check'), t('done'));
+  const dialog = openDialog([h('h2', {}, t('temper')), temperPicker(draft, (next) => Object.assign(draft, next)),
+    h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'btn', onclick: () => dialog.close() }, t('cancel')), done)], { cls: 'wide', label: t('temper') });
+  // The text is taken as it is when the dialog closes, also before the pause after typing.
+  dialog.querySelector('textarea').addEventListener('input', (e) => { draft.temperText = e.target.value; });
+}
+
 export function engineDialog(value, onChange) {
   const dialog = openDialog([h('h2', {}, t('engine')), enginePicker(value, onChange), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'btn btn-strong', onclick: () => dialog.close() }, icon('check'), t('done')))], { label: t('engine') });
 }
@@ -68,7 +126,7 @@ export const freeName = (taken = []) => {
 
 /** Creates one agent outside of any topic and opens its page. */
 export function newAgentDialog() {
-  const draft = { name: freeName(), temper: TEMPERS[Math.floor(Math.random() * TEMPERS.length)].id, skills: [], ...lastEngine() };
+  const draft = { name: freeName(), temper: TEMPERS[Math.floor(Math.random() * (TEMPERS.length - 1))].id, skills: [], ...lastEngine() };
   let chosen = null;
   let awaited = null;
   const list = h('div', { class: 'pick-list compact' });

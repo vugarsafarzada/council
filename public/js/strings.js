@@ -92,6 +92,10 @@ export const STRINGS = {
   members_n: ['{n} üzv', '{n} {n|member|members}', '{n} {n|участник|участника|участников}'],
   temper: ['Xarakter', 'Temperament', 'Характер'],
   temper_change: ['Xarakter: {name}. Dəyişmək üçün basın', 'Temperament: {name}. Press to change', 'Характер: {name}. Нажмите, чтобы изменить'],
+  temper_text: ['Xarakterin təsviri', 'Description of the character', 'Описание характера'],
+  temper_ph: ['Məsələn: sakit və ironikdir, qısa danışır. Hər fikri müştəri gözü ilə yoxlayır, şişirdilmiş vədlərə dözmür və razı deyilsə bunu nəzakətlə, amma açıq deyir.', 'For example: calm and dry, speaks briefly. Checks every idea through the eyes of the customer, has no patience for inflated promises and says so politely but plainly.', 'Например: спокойный, с сухим юмором, говорит коротко. Проверяет каждую идею глазами клиента, не терпит раздутых обещаний и говорит об этом вежливо, но прямо.'],
+  temper_text_hint: ['Necə düşünür, nəyə diqqət edir, necə mübahisə edir və necə danışır.', 'How it thinks, what it notices, how it argues and how it talks.', 'Как он думает, что замечает, как спорит и как говорит.'],
+  temper_empty: ['Təsvir yazılmayıb, agent balanslı xarakterlə danışacaq.', 'No description yet, so the agent stays balanced.', 'Описания нет, поэтому агент будет держаться нейтрально.'],
   turns: ['Danışıq qaydası', 'Taking turns', 'Порядок ответов'],
   depth: ['Müzakirə dərinliyi', 'Depth of discussion', 'Глубина обсуждения'],
 
@@ -412,6 +416,7 @@ export const STRINGS = {
   'err.attachment_missing': ['Qoşma tapılmadı, faylı yenidən əlavə edin.', 'Attachment not found. Add the file again.', 'Вложение не найдено. Добавьте файл ещё раз.'],
   'err.restarted': ['Server yenidən başladığı üçün hazırlıq yarımçıq qaldı.', 'The server restarted, so preparation was interrupted.', 'Сервер перезапустился, подготовка прервалась.'],
   'err.skills_failed': ['Skilləri hazırlamaq alınmadı. İnternet bağlantısını yoxlayıb yenidən cəhd edin.', 'Could not prepare the skills. Check the internet connection and try again.', 'Не удалось подготовить навыки. Проверьте интернет и попробуйте снова.'],
+  'err.temper_text': ['"Başqa" xarakterini təsvir edin.', 'Describe the "Other" character.', 'Опишите характер «Другой».'],
   'err.goal_missing': ['Bu topicdə goal yoxdur. "/goal" yazıb qoyun.', 'This topic has no goal. Type "/goal" to set one.', 'В этой теме нет цели. Введите «/goal», чтобы поставить её.'],
   'err.goal_empty': ['Goalı yazın.', 'Write the goal.', 'Напишите цель.'],
   'err.goal_long': ['Goal ən çox {max} simvol ola bilər. Uzun materialı fayl kimi göndərin.', 'A goal can have at most {max} characters. Send long material as a file.', 'Цель может содержать не больше {max} символов. Длинные материалы отправьте файлом.'],

@@ -6,10 +6,13 @@ import { t, tr } from './i18n.js';
 import { state, activeAgents, labelOf, engineLabel } from './state.js';
 import { createTable } from './table.js';
 import { folderDialog } from './folder.js';
-import { engineDialog, depthChoices, turnsChoices, freeName, lastEngine } from './pickers.js';
+import { engineDialog, temperDialog, temperLabel, depthChoices, turnsChoices, freeName, lastEngine } from './pickers.js';
 import { ownSpecialties, builtInSpecialties, matches, progressOf, specialtyTools, specialtyDialog, onSpecialties } from './specialties.js';
 import { skillsDialog, skillsLabel } from './skills.js';
 import { GROUPS, TEMPERS, DEPTHS, TURNS, MAX_AGENTS } from '/shared/catalog.js';
+
+/** New members get one of the written characters. "Other" needs a text, so the boss chooses it. */
+const READY_TEMPERS = TEMPERS.filter((x) => x.id !== 'custom');
 
 /** The form survives leaving the screen and switching the language. It is cleared once the topic exists. */
 const empty = () => ({ title: '', brief: '', members: [], counter: 0, depth: null, turns: null });
@@ -37,7 +40,7 @@ export function createView({ onCreated }) {
   }
   const addNew = (fields) => {
     const n = form.counter++;
-    add({ id: `new-${n}`, tone: state.agents.size + n, name: freeName(form.members.map((m) => m.name)), temper: TEMPERS[n % TEMPERS.length].id, ...lastEngine(), ...fields });
+    add({ id: `new-${n}`, tone: state.agents.size + n, name: freeName(form.members.map((m) => m.name)), temper: READY_TEMPERS[n % READY_TEMPERS.length].id, ...lastEngine(), ...fields });
   };
   function remove(id) {
     form.members = form.members.filter((m) => m.id !== id);
@@ -136,15 +139,12 @@ export function createView({ onCreated }) {
     const skills = h('button', { type: 'button', class: 'mini', title: t('skills_pick'), onclick: () => skillsDialog({ chosen: member.skills, auto: true, onSave: (list) => { member.skills = list; paint(); } }) });
     const paint = () => {
       skills.replaceChildren(icon('library'), skillsLabel(member.skills));
-      const label = tr(TEMPERS.find((x) => x.id === member.temper).label);
-      temper.replaceChildren(icon('refresh-cw'), label);
+      const label = temperLabel(member);
+      temper.replaceChildren(icon('brain'), label);
       temper.setAttribute('aria-label', t('temper_change', { name: label }));
       engine.replaceChildren(icon(member.provider === 'codex' ? 'code' : 'sparkles'), engineLabel(member));
     };
-    temper.addEventListener('click', () => {
-      member.temper = TEMPERS[(TEMPERS.findIndex((x) => x.id === member.temper) + 1) % TEMPERS.length].id;
-      paint();
-    });
+    temper.addEventListener('click', () => temperDialog(member, (value) => { Object.assign(member, value); paint(); }));
     engine.addEventListener('click', () => engineDialog(member, (value) => { Object.assign(member, value); paint(); }));
     paint();
     const label = labelOf(member);

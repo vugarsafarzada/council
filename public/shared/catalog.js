@@ -51,14 +51,19 @@ export const NAMES = [
   'Aytən', 'Murad', 'Lalə', 'Samir', 'Ülviyyə', 'Fərid', 'Sevda', 'Anar', 'Mədinə', 'İlkin', 'Arzu', 'Toğrul', 'Xəyalə', 'Rauf', 'Dilarə', 'Vüsal',
 ];
 
+/** "custom" has no prompt: the boss writes the character in `temperText` of the agent. */
 export const TEMPERS = [
-  { id: 'pragmatic', label: l('Praqmatik', 'Pragmatic', 'Прагматик'), prompt: 'pragmatic: you care about what can be done this week and what it costs' },
-  { id: 'skeptic', label: l('Şübhəçi', 'Skeptical', 'Скептик'), prompt: 'skeptical: you look for weak assumptions and hidden risks and say so plainly' },
-  { id: 'visionary', label: l('Uzaqgörən', 'Far-sighted', 'Дальновидный'), prompt: 'far-sighted: you push for the bolder version and the long-term consequence' },
-  { id: 'empirical', label: l('Dəqiq', 'Precise', 'Точный'), prompt: 'evidence-driven: you ask for numbers, sources and examples before agreeing' },
-  { id: 'contrarian', label: l('Müxalif', 'Contrarian', 'Оппонент'), prompt: 'contrarian: when everyone agrees you test the opposite position, in good faith' },
-  { id: 'connector', label: l('Birləşdirici', 'Connector', 'Объединяющий'), prompt: 'a connector: you build on what others said and turn disagreement into a decision' },
+  { id: 'pragmatic', label: l('Praqmatik', 'Pragmatic', 'Прагматик'), hint: l('Bu həftə nə etmək olar və neçəyə başa gələr', 'What can be done this week and what it costs', 'Что можно сделать на этой неделе и сколько это стоит'), prompt: 'pragmatic: you care about what can be done this week and what it costs' },
+  { id: 'skeptic', label: l('Şübhəçi', 'Skeptical', 'Скептик'), hint: l('Zəif fərziyyələri və gizli riskləri açıq deyir', 'Names weak assumptions and hidden risks plainly', 'Прямо называет слабые допущения и скрытые риски'), prompt: 'skeptical: you look for weak assumptions and hidden risks and say so plainly' },
+  { id: 'visionary', label: l('Uzaqgörən', 'Far-sighted', 'Дальновидный'), hint: l('Daha cəsarətli variantı və uzun nəticəni müdafiə edir', 'Pushes for the bolder version and the long-term result', 'Отстаивает смелый вариант и долгосрочный результат'), prompt: 'far-sighted: you push for the bolder version and the long-term consequence' },
+  { id: 'empirical', label: l('Dəqiq', 'Precise', 'Точный'), hint: l('Razılaşmadan əvvəl rəqəm, mənbə və nümunə istəyir', 'Asks for numbers, sources and examples before agreeing', 'Прежде чем согласиться, просит цифры, источники и примеры'), prompt: 'evidence-driven: you ask for numbers, sources and examples before agreeing' },
+  { id: 'contrarian', label: l('Müxalif', 'Contrarian', 'Оппонент'), hint: l('Hamı razılaşanda əks mövqeyi vicdanla yoxlayır', 'Tests the opposite view in good faith when everyone agrees', 'Когда все согласны, честно проверяет противоположную позицию'), prompt: 'contrarian: when everyone agrees you test the opposite position, in good faith' },
+  { id: 'connector', label: l('Birləşdirici', 'Connector', 'Объединяющий'), hint: l('Deyilənlərin üstündə qurur, fikir ayrılığını qərara çevirir', 'Builds on what was said and turns disagreement into a decision', 'Развивает сказанное и превращает спор в решение'), prompt: 'a connector: you build on what others said and turn disagreement into a decision' },
+  { id: 'custom', label: l('Başqa', 'Other', 'Другой'), hint: l('Xarakteri özünüz yazırsınız', 'You describe the character yourself', 'Вы описываете характер сами') },
 ];
+export const TEMPER_LENGTH = 2000;
+/** What a member is like, for prompts. Empty when the boss chose "custom" and wrote nothing. */
+export const characterOf = (agent) => (agent.temper === 'custom' ? String(agent.temperText ?? '').trim() : TEMPERS.find((t) => t.id === agent.temper)?.prompt ?? '');
 
 export const PROVIDERS = [
   { id: 'claude', label: 'Claude', icon: 'sparkles' },

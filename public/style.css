@@ -586,6 +586,14 @@ input[type="range"]::-moz-range-thumb { width: 10px; height: 10px; border: 0; bo
 .page .prep-item { margin-top: 15px; }
 .page .prep-item > div { flex: 1; }
 
+/* Character */
+.temper { display: grid; gap: 6px; }
+.temper-custom { display: grid; gap: 4px; animation: fade .25s; }
+.temper-text { resize: vertical; min-height: 96px; }
+.temper-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.temper-count { flex: none; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hint-text.warn { color: var(--mark); font-weight: 560; }
+
 /* Goal */
 .goal { display: flex; align-items: center; gap: 2px; flex: none; padding: 5px 10px 5px 12px; border-bottom: 1px solid var(--line); background: var(--side); animation: fade .3s; }
 .goal-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 3px 4px; border-radius: 10px; text-align: left; }
