@@ -100,6 +100,10 @@ Goal olmayanda müzakirə seçdiyiniz dövrələrdən sonra dayanır. Goal oland
 
 Goal Claude və ya Codex limitinizi çox xərcləyə bilər: hər addım ən azı iki model çağırışıdır.
 
+## Geri sarma
+
+Öz mesajınızın üstündə "Bu mesaja geri qayıt" düyməsi var. Basanda həmin mesaj və ondan sonrakı bütün söhbət silinir, sanki heç yazılmayıb. Mətniniz faylları ilə yazı qutusuna qayıdır, dəyişib yenidən göndərə bilərsiniz. Danışan agent dayandırılır. Agentlər bu müddətdə layihə fayllarını dəyişibsə, onları da geri almaq olar. Sonradan başqa cür dəyişmiş fayla toxunulmur. Silinən hissədə qoyulmuş goal da silinir.
+
 ## Fayl göndərmək
 
 Şəkli, PDF-i və ya medianı sürükləyib buraxın, düymə ilə seçin, ya da açıq çatın istənilən yerində yapışdırın (Cmd+V). Sonra mətni yazmağa davam edin, hamısı bir mesaj kimi gedir. Yükləmə bitməmiş Enter bassanız, mesaj yükləmə bitən kimi göndərilir.

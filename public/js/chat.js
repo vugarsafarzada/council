@@ -1,6 +1,6 @@
 // Council: the open topic. Preparation screen, conversation and member panel.
 // Author: Vugar Safarzada
-import { h, icon, iconButton, avatar, toast, confirmDialog, promptDialog, storage } from './dom.js';
+import { h, icon, iconButton, avatar, toast, confirmDialog, promptDialog, openDialog, storage } from './dom.js';
 import { api } from './api.js';
 import { t, errorText } from './i18n.js';
 import { state, membersOf, labelOf, engineLabel } from './state.js';
@@ -63,6 +63,28 @@ export function chatView({ topic, messages, live }) {
     onReply: (m) => composer?.setReply(m),
     onReact: (messageId, reaction) => api('POST', `/topics/${topic.id}/reactions`, { messageId, reaction }).catch((e) => toast(e.message)),
     onRetry: () => resume(),
+    onRewind: (message) => {
+      const later = messages.filter((m) => m.id > message.id && m.author !== 'system').length;
+      const changes = messages.filter((m) => m.id >= message.id).flatMap((m) => m.work?.changes ?? []).filter((c) => !c.undone).length;
+      const files = h('input', { type: 'checkbox', checked: true });
+      let answer = false;
+      const dialog = openDialog([
+        h('span', { class: 'dialog-icon' }, icon('rewind')),
+        h('h2', {}, t('rewind_title')),
+        h('p', {}, later ? t('rewind_text', { n: later }) : t('rewind_text_last')),
+        changes > 0 && h('label', { class: 'switch-row' }, files, h('span', { class: 'switch' }), h('span', { class: 'switch-text' }, h('b', {}, t('rewind_files', { n: changes })), h('small', {}, t('rewind_files_hint')))),
+        h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'btn', onclick: () => dialog.close() }, t('cancel')),
+          h('button', { type: 'button', class: 'btn btn-strong btn-ink', onclick: () => { answer = true; dialog.close(); } }, icon('rewind'), t('rewind'))),
+      ], { label: t('rewind_title') });
+      dialog.addEventListener('close', async () => {
+        if (!answer) return;
+        try {
+          const result = await api('POST', `/topics/${topic.id}/rewind`, { messageId: message.id, files: changes > 0 && files.checked });
+          composer?.restore(result.message, byId);
+          if (result.failed.length) toast(t('rewind_failed', { name: result.failed.join(', ') }), 'triangle-alert');
+        } catch (error) { toast(error.message); }
+      });
+    },
     onJump: (id) => {
       const node = feed.querySelector(`[data-id="${id}"]`);
       node?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -306,6 +328,15 @@ export function chatView({ topic, messages, live }) {
         paintHeader();
         paintMembers();
         paintFiles();
+      } else if (event.type === 'rewind') {
+        topic = event.topic;
+        const at = messages.findIndex((m) => m.id >= event.from);
+        if (at >= 0) messages.splice(at);
+        paintFeed();
+        paintFiles();
+        paintGoal();
+        paintHeader();
+        paintTail();
       } else if (event.type === 'message') {
         if (byId(event.message.id)) return;
         const node = messageNode(event.message, messages.at(-1), ctx);

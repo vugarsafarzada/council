@@ -102,7 +102,7 @@ function noteNode(message, ctx) {
 /** One line that is enough to recognise a message. */
 const brief = (m) => m.text.replace(/[*`#>]/g, '').replace(/\s+/g, ' ').slice(0, 140) || m.attachments[0]?.name || t(m.work ? 'did_work' : 'message');
 
-/** `ctx` gives access to the topic: { topic, boss, refs(), find(id), onReply, onReact, onRetry, onJump }. */
+/** `ctx` gives access to the topic: { topic, boss, refs(), find(id), onReply, onReact, onRetry, onJump, onRewind }. */
 export function messageNode(message, previous, ctx) {
   const { topic, boss } = ctx;
   // A name can be used again after its agent was deleted, and then it means the new one.
@@ -148,6 +148,7 @@ export function messageNode(message, previous, ctx) {
 
   const picker = h('div', { class: 'picker', role: 'group', 'aria-label': t('reaction') }, REACTIONS.map((r) => iconButton(r.icon, tr(r.label), () => ctx.onReact(message.id, r.id))));
   const tools = h('div', { class: 'msg-tools' }, picker,
+    mine && ctx.onRewind && iconButton('rewind', t('rewind'), () => ctx.onRewind(message)),
     iconButton('reply', t('reply'), () => ctx.onReply(message)),
     message.text && iconButton('copy', t('copy'), async (e) => {
       const button = e.currentTarget;

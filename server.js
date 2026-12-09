@@ -267,6 +267,14 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
       const replyTo = messages.some((m) => m.id === body.replyTo) ? body.replyTo : null;
       return { message: council.fromBoss(id, { text, attachments: files, replyTo, refs: Array.isArray(body.refs) ? body.refs : [], goal }) };
     }],
+    ['POST', /^\/api\/topics\/([\w-]+)\/rewind$/, async (req, id) => {
+      needReady(id);
+      const body = await readJson(req);
+      const { message, failed } = await council.rewind(id, Number(body.messageId), { files: body.files === true });
+      // The files of the message go back into the message box, so they count as uploaded again.
+      for (const attachment of message.attachments) uploads.set(`${id}/${attachment.file}`, attachment);
+      return { message, failed };
+    }],
     ['POST', /^\/api\/topics\/([\w-]+)\/goal\/(pause|resume)$/, (req, id, action) => {
       needReady(id);
       if (action === 'pause') council.pauseGoal(id);

@@ -65,6 +65,7 @@ Tested on macOS. It should work on Linux. Windows has not been tested.
 - **Real work in your project.** Connect a folder and members read it, change files and run commands there. Every change is shown under the message with its differences and an undo button.
 - **Claude and Codex at one table.** Every agent has its own provider, model and effort, and you can change them at any time. A model either follows the newest version by itself or stays on the one you choose, such as Opus 4.8 or GPT-6 Sol.
 - **One by one or in parallel.** One by one, each member hears the previous one. In parallel, everyone answers at once and reacts in the next round. Depth sets the number of rounds: 1, 2 or 4.
+- **Rewind.** Take back one of your messages: it and everything after it disappear, and its text and files return to the message box. Changes the members made to project files since then can be undone too.
 - **Files both ways.** Drop, pick or paste images, PDFs, audio and video. Agents send PDFs, drawings and media from the web. They cannot hear audio.
 - **Separate rooms.** An agent in two topics does not carry anything from one to the other unless you open it with `#`. When you add someone to a running topic, you decide whether they see the earlier history.
 - **Skills.** Agents reuse what is in `skills/`, download from [skills.sh](https://skills.sh), or write their own. You can also paste a GitHub, skills.sh or `.md` link.

@@ -1,7 +1,7 @@
 // Council: message box with attachments, replies, @mentions, #topics and the /goal command.
 // Author: Vugar Safarzada
 import { h, icon, iconButton, avatar, toast } from './dom.js';
-import { api, upload } from './api.js';
+import { api, upload, fileUrl } from './api.js';
 import { fileIcon } from './messages.js';
 import { t } from './i18n.js';
 import { state, agentById, membersOf, labelOf } from './state.js';
@@ -158,6 +158,25 @@ export function createComposer({ getTopic, onSent }) {
     paint();
   }
 
+  /** Puts files that are already on the server back into the tray, after a rewind. */
+  function restoreFiles(list) {
+    for (const result of list) {
+      const item = { done: true, result };
+      item.remove = () => {
+        files = files.filter((f) => f !== item);
+        item.el.classList.add('leaving');
+        setTimeout(() => item.el.remove(), 180);
+        paint();
+      };
+      item.el = h('div', { class: 'chip done' }, h('span', { class: 'chip-fill' }),
+        result.kind === 'image' ? h('img', { src: fileUrl(id, result), alt: '' }) : h('span', { class: 'chip-icon' }, icon(fileIcon(result))),
+        h('span', { class: 'chip-text' }, h('b', {}, result.name), h('small', {}, formatBytes(result.size))),
+        iconButton('x', t('remove'), () => item.remove()));
+      files.push(item);
+      tray.append(item.el);
+    }
+  }
+
   function setReply(message) {
     reply = message;
     replyBar.hidden = !message;
@@ -238,6 +257,20 @@ export function createComposer({ getTopic, onSent }) {
     el, setReply, paste,
     add(list) { add(list); focus(); },
     setRunning(running) { stop.hidden = !running; },
+    /** Fills the box with a message that was taken back, replacing whatever was being written. */
+    restore(message, find) {
+      files.forEach((f) => f.remove());
+      files = [];
+      tray.replaceChildren();
+      linked.clear();
+      message.refs.forEach((r) => linked.add(r.topicId));
+      input.value = `${message.goal ? '/goal ' : ''}${message.text}`;
+      restoreFiles(message.attachments);
+      setReply(message.replyTo ? find(message.replyTo) ?? null : null);
+      input.dispatchEvent(new Event('input'));
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    },
     mention(person) { insert(`${input.value && !/\s$/.test(input.value) ? ' ' : ''}@${person.name} `); },
   };
 }

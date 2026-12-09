@@ -208,6 +208,10 @@ function onEvent(event) {
     state.waiting[event.approvals.length ? 'add' : 'delete'](id);
     if (isNew && id !== openId) toast(t('approval_toast', { name: topics.get(id)?.title ?? '' }), 'shield-question-mark');
   }
+  if (event.type === 'rewind' && seen[id] > event.summary.count) {
+    seen[id] = event.summary.count;
+    storage.set('council.seen', seen);
+  }
   if (event.type === 'reset') {
     seen[id] = 0;
     storage.set('council.seen', seen);
