@@ -7,6 +7,7 @@ import { state, putAgent, activeAgents, topicsOf, labelOf, engineLabel } from '.
 import { enginePicker, temperPicker, newAgentDialog, addMemberDialog } from './pickers.js';
 import { skillsDialog, skillIcon, skillUrl } from './skills.js';
 import { editSpecialtyDialog } from './specialties.js';
+import { lessonsBlock } from './lessons.js';
 
 const STAGE = { search: 'package-search', choose: 'sliders-horizontal', install: 'package-plus', write: 'wand-sparkles', reuse: 'layers' };
 export const stageInfo = (agent) => {
@@ -26,10 +27,15 @@ export function agentsView() {
     h('button', { type: 'button', class: 'agent-card agent-card-new', onclick: newAgentDialog }, h('span', { class: 'avatar' }, icon('plus')), h('span', { class: 'agent-card-text' }, h('b', {}, t('agent_new')), h('span', {}, t('agent_new_hint')))));
   }
   paint();
+  const general = lessonsBlock(null);
   return {
-    el: h('section', { class: 'page' }, h('header', { class: 'bar' }, h('a', { class: 'icon-btn back', href: '#/', 'aria-label': t('back') }, icon('arrow-left')), h('h1', {}, t('agents'))), h('div', { class: 'page-scroll' }, h('div', { class: 'page-body' }, grid))),
+    el: h('section', { class: 'page' }, h('header', { class: 'bar' }, h('a', { class: 'icon-btn back', href: '#/', 'aria-label': t('back') }, icon('arrow-left')), h('h1', {}, t('agents'))), h('div', { class: 'page-scroll' }, h('div', { class: 'page-body' }, grid,
+      h('section', { class: 'block lessons-general' }, h('h2', {}, icon('graduation-cap'), t('lessons_all'), general.count), h('p', { class: 'hint-text' }, t('lessons_all_hint')), general.el)))),
     destroy() {},
-    onEvent(event) { if (['agent', 'step', 'topic', 'deleted'].includes(event.type)) paint(); },
+    onEvent(event) {
+      if (['agent', 'step', 'topic', 'deleted'].includes(event.type)) paint();
+      if (event.type === 'lessons' && event.agentId !== undefined && [null, '*'].includes(event.agentId)) general.refresh();
+    },
   };
 }
 
@@ -174,6 +180,7 @@ export function agentView(id) {
   const skills = h('ul', { class: 'skill-list' });
   const servers = h('div', { class: 'mcp-list' });
   const chats = h('div', { class: 'chat-list' });
+  const learned = lessonsBlock(id);
 
   async function test(serverId) {
     testing.add(serverId);
@@ -241,6 +248,7 @@ export function agentView(id) {
         h('div', {},
           section('scroll-text', t('instructions'), h('p', { class: 'hint-text' }, t('instructions_hint', { name: agent.name })), instructions),
           section('library', t('skills'), skills, h('button', { type: 'button', class: 'btn btn-small', onclick: () => skillsDialog({ chosen: now().skills.map((x) => x.slug), onSave: (list) => save({ skills: list }) }) }, icon('plus'), t('skills_add'))),
+          section('graduation-cap', h('span', {}, t('lessons'), learned.count), h('p', { class: 'hint-text' }, t('lessons_hint', { name: agent.name })), learned.el),
           section('plug', t('mcp'), h('p', { class: 'hint-text' }, t('mcp_hint')), servers, h('button', { type: 'button', class: 'btn btn-small', onclick: () => mcpDialog(now(), null, test) }, icon('plus'), t('mcp_add')))),
         h('div', {},
           section('cpu', t('engine'), enginePicker(agent, save)),
@@ -251,6 +259,7 @@ export function agentView(id) {
     destroy() { pending.forEach((f) => f()); clearTimeout(calm); },
     onEvent(event) {
       if ((event.type === 'agent' && event.agent.id === id) || (event.type === 'step' && event.agentId === id) || ['topic', 'deleted'].includes(event.type)) paint();
+      if (event.type === 'lessons' && [id, '*'].includes(event.agentId)) learned.refresh();
     },
   };
 }

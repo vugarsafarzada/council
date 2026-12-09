@@ -28,6 +28,6 @@ test('every key used in the code has a text, and no text is left over', () => {
   for (const m of browser.matchAll(/\bt\('([^']+)'/g)) assert.ok(STRINGS[m[1]], `missing: ${m[1]}`);
   for (const m of server.matchAll(/(?:CodedError\(|refuse\(\d+, |fail\(|code: )'([a-z_]+)'/g)) { assert.ok(STRINGS[`err.${m[1]}`], `missing: err.${m[1]}`); used.add(`err.${m[1]}`); }
   for (const m of server.matchAll(/'(engine_\w+)'/g)) used.add(`err.${m[1]}`);
-  const dynamic = /^(doing|stage|kind|note|cast|goal_paused)\./;
+  const dynamic = /^(doing|stage|kind|note|cast|goal_paused|lesson)\./;
   assert.deepEqual(Object.keys(STRINGS).filter((k) => !used.has(k) && !dynamic.test(k) && k !== 'err.server'), []);
 });

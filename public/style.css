@@ -594,6 +594,26 @@ input[type="range"]::-moz-range-thumb { width: 10px; height: 10px; border: 0; bo
 .temper-count { flex: none; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .hint-text.warn { color: var(--mark); font-weight: 560; }
 
+/* Learning */
+.block h2 .lessons-count, .lessons-general h2 .lessons-count { margin-left: 6px; padding: 0 7px; border-radius: 9px; background: var(--raise); font-size: 12px; font-weight: 620; color: var(--muted); }
+.lessons-count:empty { display: none; }
+.lessons-general { max-width: 860px; margin: 26px auto 0; }
+.lessons { display: grid; gap: 6px; padding: 0; list-style: none; margin-top: 10px; max-height: 420px; overflow-y: auto; overscroll-behavior: contain; }
+.lesson { display: flex; align-items: flex-start; gap: 9px; padding: 8px 4px 8px 10px; border-radius: 12px; background: var(--raise); animation: fade .25s; }
+.lesson-icon { display: grid; place-items: center; width: 27px; height: 27px; flex: none; border-radius: 50%; background: var(--canvas); color: var(--muted); }
+.lesson-icon .i { width: 14px; height: 14px; }
+.lesson[data-kind="like"] .lesson-icon { background: var(--accent); color: var(--on-accent); }
+.lesson[data-kind="mistake"] .lesson-icon, .lesson[data-kind="dislike"] .lesson-icon { color: var(--mark); }
+.lesson-body { flex: 1; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.lesson-body small { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
+.lesson .icon-btn { width: 29px; height: 29px; }
+.lessons-empty { padding: 4px 2px; list-style: none; }
+.lesson-form { display: grid; gap: 6px; margin-top: 10px; }
+.lesson-form textarea { resize: vertical; }
+.lesson-form-row { display: flex; gap: 6px; align-items: center; }
+.lesson-kind { flex: 1; min-width: 0; min-height: 32px; padding-top: 5px; padding-bottom: 5px; font-size: 13px; }
+.lesson-request textarea { resize: vertical; }
+
 /* Goal */
 .goal { display: flex; align-items: center; gap: 2px; flex: none; padding: 5px 10px 5px 12px; border-bottom: 1px solid var(--line); background: var(--side); animation: fade .3s; }
 .goal-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 3px 4px; border-radius: 10px; text-align: left; }

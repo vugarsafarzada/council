@@ -10,6 +10,7 @@ import { depthChoices, turnsChoices, addMemberDialog } from './pickers.js';
 import { stageInfo } from './agents.js';
 import { createGoalBar, goalDialog, goalAction } from './goal.js';
 import { folderSection, approvalCard, connectFolder } from './folder.js';
+import { lessonRequestCard } from './lessons.js';
 import { messageNode, openFile, fileIcon } from './messages.js';
 
 const ACTIVITY = { think: 'brain', search: 'globe', browse: 'eye', read: 'book-open', write: 'pen-line', pdf: 'file-text', draw: 'pen-tool', media: 'download', service: 'plug-zap', edit: 'file-pen', command: 'square-terminal', approval: 'shield-question-mark' };
@@ -207,6 +208,7 @@ export function chatView({ topic, messages, live }) {
   // Conversation
   const typingRows = new Map();
   const approvalRows = new Map();
+  const lessonRows = new Map();
   function paintTail() {
     const last = messages.at(-1);
     const now = speakers();
@@ -225,7 +227,10 @@ export function chatView({ topic, messages, live }) {
     }
     for (const id of approvalRows.keys()) if (!live.approvals.some((x) => x.id === id)) approvalRows.delete(id);
     for (const x of live.approvals) if (!approvalRows.has(x.id)) approvalRows.set(x.id, approvalCard(topic.id, x));
-    const rows = [...now.map(([a]) => typingRows.get(a.id)), ...approvalRows.values()];
+    const asked = topic.lessonRequests ?? [];
+    for (const id of lessonRows.keys()) if (!asked.some((x) => x.id === id)) lessonRows.delete(id);
+    for (const x of asked) if (!lessonRows.has(x.id)) lessonRows.set(x.id, lessonRequestCard(topic.id, x));
+    const rows = [...now.map(([a]) => typingRows.get(a.id)), ...approvalRows.values(), ...lessonRows.values()];
     for (const child of [...tail.children]) if (!rows.includes(child)) child.remove();
     rows.forEach((row, i) => { if (tail.children[i] !== row) tail.insertBefore(row, tail.children[i] ?? null); });
     if (!members.length) {

@@ -100,6 +100,16 @@ Goal olmayanda müzakirə seçdiyiniz dövrələrdən sonra dayanır. Goal oland
 
 Goal Claude və ya Codex limitinizi çox xərcləyə bilər: hər addım ən azı iki model çağırışıdır.
 
+## Öyrənmə
+
+Agentlər sizdən öyrənir. İrad bildirəndə, nəyi bəyəndiyinizi deyəndə və ya istək bildirəndə agent bunu öz `LEARNING_LOGS.md` faylına tarix və saatla dərs kimi yazır və bundan sonra bütün topiclərdə tətbiq edir.
+
+- **Ümumi dərslər:** "bu hamınız üçündür" dediyiniz dərslər `GENERAL_LEARNING_LOGS.md` faylına düşür və bütün agentlər onlara əməl edir.
+- **Öz səhvləri:** agentin özünün gördüyü səhv sizdən soruşulmadan yazılmır. Çatda kart çıxır, siz mətni düzəldib saxlayır ya da imtina edirsiniz.
+- **İdarə:** agent səhifəsində "Öyrəndikləri", Subagentlər səhifəsində "Ümumi dərslər" bölməsi var. Oradan dərsləri oxumaq, əl ilə əlavə etmək və silmək olur.
+- **Geri sarma:** geri sarılan mesajdan öyrənilən dərs də silinir.
+- **Diqqət:** dərslər ümumi qaydalar şəklində yazılır, amma yenə də bir topicdə dediyiniz söz başqa topiclərə daşınır.
+
 ## Geri sarma
 
 Öz mesajınızın üstündə "Bu mesaja geri qayıt" düyməsi var. Basanda həmin mesaj və ondan sonrakı bütün söhbət silinir, sanki heç yazılmayıb. Mətniniz faylları ilə yazı qutusuna qayıdır, dəyişib yenidən göndərə bilərsiniz. Danışan agent dayandırılır. Agentlər bu müddətdə layihə fayllarını dəyişibsə, onları da geri almaq olar. Sonradan başqa cür dəyişmiş fayla toxunulmur. Silinən hissədə qoyulmuş goal da silinir.

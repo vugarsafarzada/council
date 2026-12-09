@@ -184,6 +184,10 @@ function onEvent(event) {
     refreshAvatars(event.agent);
     paintAgentsLink();
   }
+  if (event.type === 'lessons') {
+    view?.onEvent?.(event);
+    return;
+  }
   if (event.type === 'specialties') {
     setSpecialties(event.specialties);
     return;

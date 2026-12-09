@@ -14,6 +14,7 @@ import { Council } from './lib/council.js';
 import { runAgent, checkEngines } from './lib/engine.js';
 import { saveStream, typeOf } from './lib/files.js';
 import { GOAL_LENGTH } from './lib/goal.js';
+import { Lessons, KINDS } from './lib/lessons.js';
 import { listFolders, readChange, checkFolder } from './lib/workspace.js';
 import { lineDiff, hunks } from './public/shared/diff.js';
 import { LANGS, DEPTHS, TURNS, FOLDER_ACCESS, REACTIONS, MAX_AGENTS } from './public/shared/catalog.js';
@@ -87,7 +88,8 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
   const specialties = new SpecialtyBook({ dir: dataDir, library, run, emit });
   const book = new AgentBook({ dir: dataDir, library, specialties, run, emit });
   specialties.onReady = (item, before) => book.followSpecialty(item, before);
-  const council = new Council({ store, book, library, toolbox, settings, run, emit, port: () => server.address().port, hidden: dataDir, sandbox });
+  const lessons = new Lessons(dataDir, book.dir);
+  const council = new Council({ store, book, library, toolbox, settings, run, emit, port: () => server.address().port, hidden: dataDir, lessons, sandbox });
   const later = (promise) => promise?.catch((error) => console.error(error));
 
   for (const { topic } of store.topics.values()) {
@@ -266,6 +268,33 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
       files.forEach((f) => uploads.delete(`${id}/${f.file}`));
       const replyTo = messages.some((m) => m.id === body.replyTo) ? body.replyTo : null;
       return { message: council.fromBoss(id, { text, attachments: files, replyTo, refs: Array.isArray(body.refs) ? body.refs : [], goal }) };
+    }],
+    ['GET', /^\/api\/lessons$/, (req, url) => {
+      const agentId = url.searchParams.get('agent');
+      if (agentId) book.need(agentId);
+      return { lessons: lessons.list(agentId || null) };
+    }],
+    ['POST', /^\/api\/lessons$/, async (req) => {
+      const body = await readJson(req);
+      const agent = body.agentId ? book.need(body.agentId) : null;
+      if (!clip(body.text, 600)) throw refuse(400, 'lesson_empty');
+      const lesson = lessons.add(agent, { topic: '-', kind: KINDS.includes(body.kind) ? body.kind : 'preference', source: `${BOSS.name}, by hand`, text: body.text });
+      if (!lesson) throw refuse(409, 'lesson_exists');
+      emit({ type: 'lessons', agentId: agent?.id ?? null });
+      return { lesson };
+    }],
+    ['DELETE', /^\/api\/lessons\/([0-9a-f]{10})$/, (req, lessonId, url) => {
+      const agentId = url.searchParams.get('agent') || null;
+      if (agentId) book.need(agentId);
+      if (!lessons.remove(agentId, lessonId)) throw refuse(404, 'lesson_missing');
+      emit({ type: 'lessons', agentId });
+      return { ok: true };
+    }],
+    ['POST', /^\/api\/topics\/([\w-]+)\/lessons\/([\w-]+)$/, async (req, id, requestId) => {
+      needReady(id);
+      const body = await readJson(req);
+      council.answerLesson(id, requestId, { save: body.save === true, text: typeof body.text === 'string' ? body.text : undefined });
+      return { ok: true };
     }],
     ['POST', /^\/api\/topics\/([\w-]+)\/rewind$/, async (req, id) => {
       needReady(id);

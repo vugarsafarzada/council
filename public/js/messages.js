@@ -10,7 +10,7 @@ import { findMentions, findTopicRefs, findMessageRefs, formatBytes } from '/shar
 import { REACTIONS } from '/shared/catalog.js';
 
 const KIND_ICON = { image: 'image', pdf: 'file-text', audio: 'music', video: 'film', text: 'file-code', file: 'file' };
-const NOTE_ICON = { joined: 'user-plus', joined_history: 'user-plus', joined_fresh: 'user-plus', left: 'user-minus', history_opened: 'history', folder_read: 'folder-open', folder_write: 'folder-open', folder_full: 'folder-open', folder_off: 'folder-x', goal_limit: 'target', goal_stuck: 'target', goal_nobody: 'target' };
+const NOTE_ICON = { joined: 'user-plus', joined_history: 'user-plus', joined_fresh: 'user-plus', left: 'user-minus', history_opened: 'history', folder_read: 'folder-open', folder_write: 'folder-open', folder_full: 'folder-open', folder_off: 'folder-x', goal_limit: 'target', goal_stuck: 'target', goal_nobody: 'target', learned: 'graduation-cap', learned_all: 'graduation-cap' };
 export const fileIcon = (file) => KIND_ICON[file.kind] ?? 'file';
 
 const duration = (s) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
