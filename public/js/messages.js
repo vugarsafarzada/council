@@ -7,7 +7,7 @@ import { state, agentById, labelOf } from './state.js';
 import { workNode } from './folder.js';
 import { renderMarkdown, escapeHtml } from '/shared/markdown.js';
 import { findMentions, findTopicRefs, findMessageRefs, formatBytes } from '/shared/text.js';
-import { REACTIONS } from '/shared/catalog.js';
+import { REACTIONS, shortTokens } from '/shared/catalog.js';
 
 const KIND_ICON = { image: 'image', pdf: 'file-text', audio: 'music', video: 'film', text: 'file-code', file: 'file' };
 const NOTE_ICON = { joined: 'user-plus', joined_history: 'user-plus', joined_fresh: 'user-plus', left: 'user-minus', history_opened: 'history', folder_read: 'folder-open', folder_write: 'folder-open', folder_full: 'folder-open', folder_off: 'folder-x', goal_limit: 'target', goal_stuck: 'target', goal_nobody: 'target', learned: 'graduation-cap', learned_all: 'graduation-cap' };
@@ -172,7 +172,7 @@ export function messageNode(message, previous, ctx) {
     h('div', { class: 'msg-col' },
       !mine && !grouped && h('header', { class: 'msg-head' }, link({ class: 'msg-name' }, person.name), h('span', {}, labelOf(person))),
       h('div', { class: 'bubble-row' }, bubble, tools),
-      h('div', { class: 'msg-foot' }, chips, h('time', { datetime: message.at }, clock(message.at), mine && icon('check-check')))));
+      h('div', { class: 'msg-foot' }, chips, message.usage && h('span', { class: 'msg-usage', title: t('usage_message', { input: message.usage.input.toLocaleString(), cached: message.usage.cached.toLocaleString(), output: message.usage.output.toLocaleString() }) }, icon('gauge'), shortTokens(message.usage.input + message.usage.output)), h('time', { datetime: message.at }, clock(message.at), mine && icon('check-check')))));
   for (const ref of bubble.querySelectorAll('[data-jump]')) {
     const target = ctx.find(Number(ref.dataset.jump));
     ref.title = `${agentById(target.author).name}: ${brief(target)}`;

@@ -21,11 +21,15 @@ const PORTRAIT = '<svg viewBox="0 0 96 96"><rect width="96" height="96" fill="#f
 const ENGINES = { claude: { ok: true, models: [] }, codex: { ok: true, models: [] } };
 
 /** `script(name, prompt, options, log)` plays the part of the model. */
-export async function setup(t, script, { catalog, net, meta, broken, judge, agents = ['Aysel', 'Tural', 'Nigar'], brief = 'Açılış sözü' } = {}) {
+export async function setup(t, script, { catalog, net, meta, broken, judge, speakers, summary, agents = ['Aysel', 'Tural', 'Nigar'], brief = 'Açılış sözü' } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'council-test-'));
   const log = [];
   let quiet = true;
+  // Every call reports the same small bill, like the real engines do when they end.
   const run = async (options) => {
+    try { return await answer(options); } finally { options.onUsage?.({ input: 100, cached: 40, output: 10 }); }
+  };
+  const answer = async (options) => {
     const props = options.schema.properties;
     if (broken?.(options)) throw new CodedError('engine_login', { fatal: true, params: { product: 'X', command: 'x' } });
     if (props.icon) return { label: { az: 'X', en: 'Beekeeping', ru: 'Пчеловодство' }, focus: { az: 'bal \u2014 arı', en: 'honey', ru: 'мёд' }, icon: 'flower', queries: ['bees'], ...(await meta?.()) };
@@ -33,6 +37,9 @@ export async function setup(t, script, { catalog, net, meta, broken, judge, agen
     if (props.local) return { local: [], remote: ['o/r/good'] };
     if (props.body) return { slug: 'written', description: 'd', body: 'Body \u2014 text' };
     if (props.svg) return { svg: PORTRAIT };
+    // Unless a test says otherwise, the chooser picks everybody and the summary is short.
+    if (props.speakers) return { speakers: (await speakers?.(options, log)) ?? props.speakers.items.enum };
+    if (props.summary) return { summary: (await summary?.(options, log)) ?? 'Xülasə' };
     if (props.evidence) return { evidence: '', steps: [], note: '', ...(await judge(options, log)) };
     if (quiet) return pass;
     const name = options.system.match(/^You are ([^,]+),/)[1];

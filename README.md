@@ -65,6 +65,7 @@ Tested on macOS. It should work on Linux. Windows has not been tested.
 - **Real work in your project.** Connect a folder and members read it, change files and run commands there. Every change is shown under the message with its differences and an undo button.
 - **Claude and Codex at one table.** Every agent has its own provider, model and effort, and you can change them at any time. A model either follows the newest version by itself or stays on the one you choose, such as Opus 4.8 or GPT-6 Sol.
 - **One by one or in parallel.** One by one, each member hears the previous one. In parallel, everyone answers at once and reacts in the next round. Depth sets the number of rounds: 1, 2 or 4.
+- **Fewer tokens.** A message for everybody wakes only the members it concerns: a cheap model (Haiku, or the cheapest Codex model of the room) picks one or two of them, and you can switch this to everybody in the panel. Each turn reads the latest 30 messages and a summary of the older ones, long older messages and long lists of changed files are shortened, and long skills are described and opened only when needed. The panel shows what every topic spent, by member, and every answer shows its own tokens.
 - **Learning.** Agents keep what you teach them. When you criticise something, say what you liked or state a wish, the agent writes a lesson into its own `LEARNING_LOGS.md` and applies it in every topic from then on. Lessons you say are for everyone go into `GENERAL_LEARNING_LOGS.md`, which all agents follow. A mistake an agent only noticed itself is kept after you agree. You can read, add and delete lessons on the agent pages. Lessons are general rules, but they do carry what you said from one topic into the others.
 - **Rewind.** Take back one of your messages: it and everything after it disappear, and its text and files return to the message box. Changes the members made to project files since then can be undone too.
 - **Files both ways.** Drop, pick or paste images, PDFs, audio and video. Agents send PDFs, drawings and media from the web. They cannot hear audio.
@@ -86,7 +87,7 @@ Without a goal a discussion ends after the rounds you chose. With one it goes on
 - The bar above the chat shows the current step. Pause, continue, change or delete the goal there, or with `/goal pause`, `/goal resume` and `/goal delete`. The stop button pauses it too.
 - It pauses by itself after 40 steps without a word from you, when nobody has anything new to say, after an error, and when the server restarts.
 
-A goal can use a lot of your Claude or Codex limit, since every step is at least two model calls.
+A goal can use a lot of your Claude or Codex limit, since every step is at least two model calls. The panel shows how much.
 
 ## Working on a project
 

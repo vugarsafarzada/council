@@ -91,6 +91,15 @@ export const TURNS = [
   { id: 'parallel', icon: 'split', label: l('Paralel', 'In parallel', 'Параллельно'), hint: l('Hamı eyni anda cavab verir', 'Everyone answers at once', 'Все отвечают сразу') },
 ];
 
+/** Who answers a message meant for everybody. "smart" lets a cheap model choose. Topics without the field use it. */
+export const SPEAKERS = [
+  { id: 'smart', icon: 'target', label: l('Uyğun olanlar', 'Those it concerns', 'Те, кого касается'), hint: l('Ucuz model 1-2 üzv seçir, qənaətlidir', 'A cheap model picks one or two, saves tokens', 'Дешёвая модель выбирает 1-2, экономно') },
+  { id: 'all', icon: 'users', label: l('Hamı', 'Everybody', 'Все'), hint: l('Hər mesajı bütün üzvlər oxuyur', 'Every member reads every message', 'Каждое сообщение читают все') },
+];
+
+/** Tokens in a short form: 950, 12k, 1.4M. */
+export const shortTokens = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n ?? 0));
+
 /** What members may do in the folder that is connected to a topic. */
 export const FOLDER_ACCESS = [
   { id: 'read', icon: 'book-open', label: l('Oxumaq', 'Read', 'Чтение'), hint: l('Yalnız baxsınlar', 'Only look', 'Только смотреть') },

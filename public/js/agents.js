@@ -6,6 +6,7 @@ import { t, tr, errorText } from './i18n.js';
 import { state, putAgent, activeAgents, topicsOf, labelOf, engineLabel } from './state.js';
 import { enginePicker, temperPicker, newAgentDialog, addMemberDialog } from './pickers.js';
 import { skillsDialog, skillIcon, skillUrl } from './skills.js';
+import { shortTokens } from '/shared/catalog.js';
 import { editSpecialtyDialog } from './specialties.js';
 import { lessonsBlock } from './lessons.js';
 
@@ -181,6 +182,11 @@ export function agentView(id) {
   const servers = h('div', { class: 'mcp-list' });
   const chats = h('div', { class: 'chat-list' });
   const learned = lessonsBlock(id);
+  const usageLine = h('p', { class: 'hint-text agent-usage' });
+  const paintUsage = (a) => {
+    const u = a.usage;
+    usageLine.replaceChildren(icon('gauge'), u?.calls ? t('usage_agent', { tokens: shortTokens(u.input + u.output), calls: u.calls }) : t('usage_agent_none'));
+  };
 
   async function test(serverId) {
     testing.add(serverId);
@@ -196,6 +202,7 @@ export function agentView(id) {
     const a = now();
     if (!a) return;
     heading.textContent = a.name;
+    paintUsage(a);
     document.title = `${a.name} | Council`;
     if (!status.textContent) status.textContent = labelOf(a);
     if (!custom) paintLabel(a);
@@ -251,7 +258,7 @@ export function agentView(id) {
           section('graduation-cap', h('span', {}, t('lessons'), learned.count), h('p', { class: 'hint-text' }, t('lessons_hint', { name: agent.name })), learned.el),
           section('plug', t('mcp'), h('p', { class: 'hint-text' }, t('mcp_hint')), servers, h('button', { type: 'button', class: 'btn btn-small', onclick: () => mcpDialog(now(), null, test) }, icon('plus'), t('mcp_add')))),
         h('div', {},
-          section('cpu', t('engine'), enginePicker(agent, save)),
+          section('cpu', t('engine'), enginePicker(agent, save), usageLine),
           section('brain', t('temper'), temper),
           section('messages-square', t('agent_topics'), chats, h('button', { type: 'button', class: 'btn btn-small', onclick: () => addMemberDialog({ agent: now() }) }, icon('user-plus'), t('topic_add_short'))))))));
   return {

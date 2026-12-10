@@ -6,10 +6,13 @@ import { t, tr } from './i18n.js';
 import { state, putAgent, activeAgents, labelOf, engineLabel, fitEngine, modelOf } from './state.js';
 import { skillsDialog } from './skills.js';
 import { ownSpecialties, builtInSpecialties, matches, progressOf, specialtyTools, specialtyDialog, onSpecialties } from './specialties.js';
-import { NAMES, TEMPERS, TEMPER_LENGTH, PROVIDERS, EFFORTS, DEPTHS, TURNS } from '/shared/catalog.js';
+import { NAMES, TEMPERS, TEMPER_LENGTH, PROVIDERS, EFFORTS, DEPTHS, TURNS, SPEAKERS } from '/shared/catalog.js';
 
 export const depthChoices = (current, onChange) =>
   choices(DEPTHS.map((d) => ({ id: d.id, icon: d.icon, label: tr(d.label), hint: tr(d.hint) })), current, onChange, t('depth'));
+
+export const speakersChoices = (current, onChange) =>
+  choices(SPEAKERS.map((x) => ({ id: x.id, icon: x.icon, label: tr(x.label), hint: tr(x.hint) })), current ?? SPEAKERS[0].id, onChange, t('speakers'), 'two');
 
 export const turnsChoices = (current, onChange) =>
   choices(TURNS.map((x) => ({ id: x.id, icon: x.icon, label: tr(x.label), hint: tr(x.hint) })), current ?? TURNS[0].id, onChange, t('turns'), 'two');

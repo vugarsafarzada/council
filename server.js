@@ -17,7 +17,7 @@ import { GOAL_LENGTH } from './lib/goal.js';
 import { Lessons, KINDS } from './lib/lessons.js';
 import { listFolders, readChange, checkFolder } from './lib/workspace.js';
 import { lineDiff, hunks } from './public/shared/diff.js';
-import { LANGS, DEPTHS, TURNS, FOLDER_ACCESS, REACTIONS, MAX_AGENTS } from './public/shared/catalog.js';
+import { LANGS, DEPTHS, TURNS, SPEAKERS, FOLDER_ACCESS, REACTIONS, MAX_AGENTS } from './public/shared/catalog.js';
 
 const STATIC_TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -205,6 +205,7 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
       if ('title' in body) topic.title = clip(body.title, 120).replace(/\s+/g, ' ') || topic.title;
       if (DEPTHS.some((d) => d.id === body.depth)) topic.depth = body.depth;
       if (TURNS.some((x) => x.id === body.turns)) topic.turns = body.turns;
+      if (SPEAKERS.some((x) => x.id === body.speakers)) topic.speakers = body.speakers;
       council.saveTopic(id);
       return { topic };
     }],

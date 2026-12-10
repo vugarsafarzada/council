@@ -2,11 +2,12 @@
 // Author: Vugar Safarzada
 import { h, icon, iconButton, avatar, toast, confirmDialog, promptDialog, openDialog, storage } from './dom.js';
 import { api } from './api.js';
-import { t, errorText } from './i18n.js';
-import { state, membersOf, labelOf, engineLabel } from './state.js';
+import { t, tr, errorText } from './i18n.js';
+import { state, membersOf, labelOf, engineLabel, agentById } from './state.js';
 import { createTable } from './table.js';
 import { createComposer } from './composer.js';
-import { depthChoices, turnsChoices, addMemberDialog } from './pickers.js';
+import { depthChoices, turnsChoices, speakersChoices, addMemberDialog } from './pickers.js';
+import { shortTokens, DEPTHS, TURNS, SPEAKERS } from '/shared/catalog.js';
 import { stageInfo } from './agents.js';
 import { createGoalBar, goalDialog, goalAction } from './goal.js';
 import { folderSection, approvalCard, connectFolder } from './folder.js';
@@ -141,21 +142,62 @@ export function chatView({ topic, messages, live }) {
 
   const memberList = h('ul', { class: 'members' });
   const fileList = h('div', { class: 'files' });
+  const usageBox = h('div', { class: 'usage' });
+  /** The tokens of this topic, in total and by member. "council" is what Council spent on its own helpers. */
+  function paintUsage() {
+    const u = topic.usage;
+    sections.usage.meta(u?.calls ? shortTokens(u.input + u.output) : '');
+    if (!u?.calls) return usageBox.replaceChildren(h('p', { class: 'hint-text' }, t('usage_none')));
+    const rows = Object.entries(u.by).map(([key, v]) => [key, v, v.input + v.output]).sort((a, b) => b[2] - a[2]);
+    const top = rows[0]?.[2] || 1;
+    usageBox.replaceChildren(
+      h('p', { class: 'usage-total' }, h('b', {}, shortTokens(u.input + u.output)), h('span', {}, t('usage_total', { calls: u.calls, cached: Math.round((u.cached / Math.max(u.input, 1)) * 100) }))),
+      h('ul', {}, rows.map(([key, v, sum]) => h('li', { title: t('usage_row', { input: v.input.toLocaleString(), cached: v.cached.toLocaleString(), output: v.output.toLocaleString(), calls: v.calls }) },
+        h('span', { class: 'usage-name' }, key === 'council' ? t('usage_council') : agentById(key).name), h('span', { class: 'usage-bar' }, h('i', { style: { width: `${Math.max(3, (sum / top) * 100)}%` } })), h('span', { class: 'usage-num' }, shortTokens(sum))))),
+      h('p', { class: 'hint-text' }, t('usage_hint')));
+  }
   const goalBar = createGoalBar();
   const paintGoal = () => goalBar.update(topic, live.steering);
   const folder = h('div', { class: 'folder' });
-  const paintFolder = () => folder.replaceChildren(...folderSection(topic, live.processes));
+  const paintFolder = () => {
+    folder.replaceChildren(...folderSection(topic, live.processes));
+    sections.folder.meta(topic.workspace ? topic.workspace.path.split(/[\\/]/).pop() : '');
+  };
+  /**
+   * A section of the panel that opens and closes. Its summary shows the current state, so a closed one still tells
+   * something. Which sections are open is remembered for every topic.
+   */
+  const folds = storage.get('council.folds', {});
+  const fold = (key, glyph, title, open, ...body) => {
+    const meta = h('span', { class: 'fold-meta' });
+    const el = h('details', { class: 'fold', open: folds[key] ?? open },
+      h('summary', {}, icon(glyph), h('span', { class: 'fold-title' }, title), meta, icon('chevron-down', 'fold-arrow')), h('div', { class: 'fold-body' }, ...body));
+    el.addEventListener('toggle', () => { folds[key] = el.open; storage.set('council.folds', folds); });
+    return { el, meta: (text) => { meta.textContent = text ?? ''; } };
+  };
+  const label = (list, id) => tr((list.find((x) => x.id === id) ?? list[0]).label);
   const set = (key) => (value) => api('PATCH', `/topics/${topic.id}`, { [key]: value }).catch((e) => toast(e.message));
+  const sections = {
+    members: fold('members', 'users', t('members'), true, memberList,
+      h('div', { class: 'panel-tools' }, h('button', { type: 'button', class: 'btn btn-small', onclick: () => addMemberDialog({ topic }) }, icon('user-plus'), t('member_add')),
+        h('button', { type: 'button', class: 'btn btn-small', onclick: () => goalDialog(topic) }, icon('target'), t('goal')))),
+    folder: fold('folder', 'folder-code', t('folder'), true, folder),
+    files: fold('files', 'paperclip', t('files'), false, fileList),
+    speakers: fold('speakers', 'target', t('speakers'), false, speakersChoices(topic.speakers, set('speakers'))),
+    turns: fold('turns', 'users', t('turns'), false, turnsChoices(topic.turns, set('turns'))),
+    depth: fold('depth', 'messages-square', t('depth'), false, depthChoices(topic.depth, set('depth'))),
+    usage: fold('usage', 'gauge', t('usage'), false, usageBox),
+  };
+  /** The summaries of the setting sections follow the topic. A choice that was just made is shown before the server answers. */
+  function paintSettings() {
+    sections.speakers.meta(label(SPEAKERS, topic.speakers));
+    sections.turns.meta(label(TURNS, topic.turns));
+    sections.depth.meta(label(DEPTHS, topic.depth));
+  }
   panel.append(
     h('header', { class: 'panel-head' }, h('h2', {}, t('table')), iconButton('x', t('close'), () => togglePanel(false))),
     h('div', { class: 'panel-scroll' }, table.el,
-      h('h3', {}, icon('users'), t('members')), memberList,
-      h('div', { class: 'panel-tools' }, h('button', { type: 'button', class: 'btn btn-small', onclick: () => addMemberDialog({ topic }) }, icon('user-plus'), t('member_add')),
-        h('button', { type: 'button', class: 'btn btn-small', onclick: () => goalDialog(topic) }, icon('target'), t('goal'))),
-      h('h3', {}, icon('folder-code'), t('folder')), folder,
-      h('h3', {}, icon('paperclip'), t('files')), fileList,
-      h('h3', {}, icon('users'), t('turns')), turnsChoices(topic.turns, set('turns')),
-      h('h3', {}, icon('messages-square'), t('depth')), depthChoices(topic.depth, set('depth')),
+      sections.members.el, sections.folder.el, sections.files.el, sections.speakers.el, sections.turns.el, sections.depth.el, sections.usage.el,
       h('div', { class: 'panel-actions' },
         h('button', { type: 'button', class: 'btn', onclick: async () => {
           const title = await promptDialog({ title: t('topic_rename'), value: topic.title, action: t('save') });
@@ -171,6 +213,7 @@ export function chatView({ topic, messages, live }) {
         } }, icon('trash-2'), t('topic_delete')))));
 
   function paintMembers() {
+    sections.members.meta(String(members.length));
     memberList.replaceChildren(
       h('li', { class: 'member' }, avatar(boss), h('div', {}, h('b', {}, boss.fullName), h('span', {}, t('boss_role')))),
       ...topic.members.map((m) => [m, members.find((a) => a.id === m.agentId)]).filter(([, a]) => a).map(([m, a]) => h('li', { class: 'member' },
@@ -187,6 +230,7 @@ export function chatView({ topic, messages, live }) {
   }
   function paintFiles() {
     const all = messages.flatMap((m) => m.attachments).reverse();
+    sections.files.meta(all.length ? String(all.length) : '');
     fileList.replaceChildren(...(all.length
       ? all.map((f) => h('button', { type: 'button', class: 'file-row', onclick: () => (['image', 'pdf', 'text'].includes(f.kind) ? openFile(topic.id, f) : ctx.onJump(messages.find((m) => m.attachments.includes(f)).id)) }, icon(fileIcon(f)), h('span', {}, f.name)))
       : [h('p', { class: 'hint-text' }, t('files_empty'))]));
@@ -289,6 +333,8 @@ export function chatView({ topic, messages, live }) {
   paintMembers();
   paintFiles();
   paintFolder();
+  paintUsage();
+  paintSettings();
 
   return {
     el,
@@ -323,6 +369,8 @@ export function chatView({ topic, messages, live }) {
         paintHeader();
         paintMembers();
         paintFolder();
+        paintUsage();
+        paintSettings();
       } else if (event.type === 'reset') {
         topic = event.topic;
         members = membersOf(topic);

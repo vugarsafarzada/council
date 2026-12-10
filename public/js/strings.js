@@ -356,6 +356,18 @@ export const STRINGS = {
   agent_delete_title: ['{name} silinsin?', 'Delete {name}?', 'Удалить субагента {name}?'],
   agent_delete_text: ['Bütün topiclərdən çıxarılacaq, təlimatı və MCP qoşulmaları silinəcək. Yazdığı mesajlar qalacaq.', 'It leaves every topic, and its instructions and MCP connections are erased. Its messages stay.', 'Он покинет все темы, инструкции и подключения MCP будут стёрты. Сообщения останутся.'],
 
+  // Spending
+  speakers: ['Kim cavab verir', 'Who answers', 'Кто отвечает'],
+  usage: ['Sərf', 'Spending', 'Расход'],
+  usage_none: ['Hələ sərf yoxdur.', 'Nothing spent yet.', 'Пока ничего не потрачено.'],
+  usage_total: ['token, {calls} model çağırışı. Oxunanın {cached}%-i keşdən gəlib, o daha ucuzdur.', 'tokens in {calls} model calls. {cached}% of what was read came from the cache, which is cheaper.', 'токенов за {calls} вызовов модели. {cached}% прочитанного взято из кэша, это дешевле.'],
+  usage_row: ['Oxunan: {input} (keşdən {cached}), yazılan: {output}, çağırış: {calls}', 'Read: {input} (from cache {cached}), written: {output}, calls: {calls}', 'Прочитано: {input} (из кэша {cached}), написано: {output}, вызовов: {calls}'],
+  usage_council: ['Council (seçici, xülasə, goal)', 'Council (chooser, summary, goal)', 'Council (выбор, сводка, цель)'],
+  usage_hint: ['Susan üzvlər də oxuyur, ona görə cavabı az olan üzv də burada görünə bilər.', 'Members who stay silent read too, so a member with few answers can still show up here.', 'Молчащие участники тоже читают, поэтому здесь бывают и те, кто мало отвечал.'],
+  usage_message: ['Bu cavab üçün oxunan: {input} token (keşdən {cached}), yazılan: {output}', 'Read for this answer: {input} tokens (from cache {cached}), written: {output}', 'Прочитано для ответа: {input} токенов (из кэша {cached}), написано: {output}'],
+  usage_agent: ['Bütün topiclərdə: {tokens} token, {calls} çağırış', 'In all topics: {tokens} tokens, {calls} calls', 'Во всех темах: {tokens} токенов, {calls} вызовов'],
+  usage_agent_none: ['Hələ sərf yoxdur', 'Nothing spent yet', 'Пока ничего не потрачено'],
+
   // Learning
   lessons: ['Öyrəndikləri', 'What it has learned', 'Чему научился'],
   lessons_hint: ['{name} bunları sizin iradlarınızdan, bəyəndiklərinizdən və istəklərinizdən öyrənib və bütün topiclərdə tətbiq edir. Fayl: LEARNING_LOGS.md', '{name} learned these from your criticism, what you liked and your wishes, and applies them in every topic. File: LEARNING_LOGS.md', '{name} узнал это из ваших замечаний, похвалы и пожеланий и применяет во всех темах. Файл: LEARNING_LOGS.md'],

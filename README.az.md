@@ -100,6 +100,17 @@ Goal olmayanda müzakirə seçdiyiniz dövrələrdən sonra dayanır. Goal oland
 
 Goal Claude və ya Codex limitinizi çox xərcləyə bilər: hər addım ən azı iki model çağırışıdır.
 
+## Sərfə qənaət
+
+Hər agent hər cavabda təlimatını və söhbəti yenidən oxuyur, ona görə token sərfi sürətlə böyüyür. Council bunu belə azaldır:
+
+- **Kim cavab verir:** hamıya yazılan mesajda hamı oyanmır. Ucuz model (Haiku və ya otaqdakı ən ucuz Codex modeli) mesaja uyğun 1-2 üzvü seçir. Paneldə "Hamı" seçsəniz, əvvəlki kimi hamı oxuyur. `@Ad` və `@all` heç vaxt seçiciyə getmir.
+- **Söhbət:** son 30 mesaj oxunur, ondan əvvəlkilərin xülasəsi verilir. Xülasəni ucuz model yazır və hər 15 yeni mesajdan bir yeniləyir. Köhnə uzun mesajlar, dəyişən faylların və əmrlərin uzun siyahıları qısaldılır. Tam tarixçə faylda qalır, agent lazım olanda oxuyur.
+- **Skilllər:** uzun skillin təlimatda yalnız təsviri olur, agent onu sual onunla bağlı olanda açır.
+- **Sərf görünür:** paneldə "Sərf" bölməsi topicin neçə token işlətdiyini üzvlərə görə göstərir. Agent səhifəsində bütün topiclər üzrə cəm, hər cavabın altında isə həmin cavabın sərfi var.
+
+Ölçü: AgroOne-da (5 üzv) bir sual əvvəl təxminən 650 min token oxunurdu, indi təxminən 120 min, onun da yarıdan çoxu daha ucuz keşdən gəlir. Uzun topicdə ilk xülasə bir dəfəlik daha çox oxuyur.
+
 ## Öyrənmə
 
 Agentlər sizdən öyrənir. İrad bildirəndə, nəyi bəyəndiyinizi deyəndə və ya istək bildirəndə agent bunu öz `LEARNING_LOGS.md` faylına tarix və saatla dərs kimi yazır və bundan sonra bütün topiclərdə tətbiq edir.

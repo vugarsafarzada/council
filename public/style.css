@@ -489,6 +489,19 @@ input[type="range"]::-moz-range-thumb { width: 10px; height: 10px; border: 0; bo
 .panel-head { display: flex; align-items: center; justify-content: space-between; min-height: 57px; padding: 7px 10px 7px 17px; }
 .panel-head h2 { font-size: 16.5px; font-weight: 650; }
 .panel-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 17px 20px; }
+/* Panel sections that open and close */
+.fold { border-bottom: 1px solid var(--line); }
+.fold > summary { display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 9px 2px; list-style: none; cursor: pointer; font-size: 14px; font-weight: 620; border-radius: 8px; user-select: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary > .i { width: 15px; height: 15px; color: var(--ghost); flex: none; }
+.fold-title { flex: none; }
+.fold-meta { flex: 1; min-width: 0; text-align: right; font-size: 12px; font-weight: 500; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fold > summary > .fold-arrow { transition: transform .25s var(--ease); }
+.fold:not([open]) > summary > .fold-arrow { transform: rotate(-90deg); }
+.fold > summary:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+@media (hover: hover) { .fold > summary:hover .fold-title, .fold > summary:hover > .i:first-child { color: var(--text); } }
+.fold-body { padding: 2px 0 14px; animation: fade .25s; }
+.fold-body > .members + .panel-tools, .fold-body > .members + .btn { margin-top: 5px; }
 .panel h3 { display: flex; align-items: center; gap: 7px; margin: 20px 0 7px; font-size: 14px; font-weight: 620; }
 .panel h3 .i { width: 15px; height: 15px; color: var(--ghost); }
 .member { display: flex; gap: 8px; padding: 7px 0; line-height: 1.35; }
@@ -593,6 +606,21 @@ input[type="range"]::-moz-range-thumb { width: 10px; height: 10px; border: 0; bo
 .temper-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .temper-count { flex: none; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .hint-text.warn { color: var(--mark); font-weight: 560; }
+
+/* Spending */
+.usage-total { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.usage-total b { font-size: 21px; font-weight: 680; color: var(--text); font-variant-numeric: tabular-nums; }
+.usage ul { display: grid; gap: 5px; margin: 10px 0 8px; }
+.usage li { display: grid; grid-template-columns: minmax(0, 1fr) 70px auto; align-items: center; gap: 8px; font-size: 12.5px; }
+.usage-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.usage-bar { height: 6px; border-radius: 3px; background: var(--raise); overflow: hidden; }
+.usage-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.usage-num { font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; min-width: 34px; }
+.msg-usage { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .15s; }
+.msg-usage .i { width: 11px; height: 11px; }
+.msg:hover .msg-usage, .msg.open .msg-usage { opacity: 1; }
+.agent-usage { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.agent-usage .i { width: 14px; height: 14px; }
 
 /* Learning */
 .block h2 .lessons-count, .lessons-general h2 .lessons-count { margin-left: 6px; padding: 0 7px; border-radius: 9px; background: var(--raise); font-size: 12px; font-weight: 620; color: var(--muted); }
