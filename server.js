@@ -4,7 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { PORT, PUBLIC_DIR, DATA_DIR, SKILLS_DIR, BOSS, DEFAULT_NAME, CodedError } from './lib/config.js';
+import { PORT, PUBLIC_DIR, DATA_DIR, SKILLS_DIR, HOME_DIR, BOSS, DEFAULT_NAME, CodedError } from './lib/config.js';
 import { Store, Settings } from './lib/store.js';
 import { AgentBook } from './lib/agents.js';
 import { SpecialtyBook } from './lib/specialties.js';
@@ -15,9 +15,10 @@ import { runAgent, checkEngines } from './lib/engine.js';
 import { saveStream, typeOf } from './lib/files.js';
 import { GOAL_LENGTH } from './lib/goal.js';
 import { Lessons, KINDS } from './lib/lessons.js';
+import { ProgressLog } from './lib/progress.js';
 import { listFolders, readChange, checkFolder } from './lib/workspace.js';
 import { lineDiff, hunks } from './public/shared/diff.js';
-import { LANGS, DEPTHS, TURNS, SPEAKERS, FOLDER_ACCESS, REACTIONS, MAX_AGENTS } from './public/shared/catalog.js';
+import { LANGS, DEPTHS, TURNS, SPEAKERS, WINDOWS, fitWindow, FOLDER_ACCESS, REACTIONS, MAX_AGENTS } from './public/shared/catalog.js';
 
 const STATIC_TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -72,7 +73,7 @@ function sendFile(req, res, file, headers) {
   stream.pipe(res);
 }
 
-export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = runAgent, engines = checkEngines, catalog, net, sandbox, server = http.createServer() } = {}) {
+export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, homeDir = HOME_DIR, run = runAgent, engines = checkEngines, catalog, net, sandbox, server = http.createServer() } = {}) {
   fs.mkdirSync(dataDir, { recursive: true });
   const settings = new Settings(dataDir);
   const store = new Store(dataDir);
@@ -89,7 +90,8 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
   const book = new AgentBook({ dir: dataDir, library, specialties, run, emit });
   specialties.onReady = (item, before) => book.followSpecialty(item, before);
   const lessons = new Lessons(dataDir, book.dir);
-  const council = new Council({ store, book, library, toolbox, settings, run, emit, port: () => server.address().port, hidden: dataDir, lessons, sandbox });
+  const progress = new ProgressLog({ home: homeDir, lang: () => settings.value.lang });
+  const council = new Council({ store, book, library, toolbox, settings, run, emit, port: () => server.address().port, hidden: dataDir, lessons, sandbox, progress });
   const later = (promise) => promise?.catch((error) => console.error(error));
 
   for (const { topic } of store.topics.values()) {
@@ -195,6 +197,7 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
 
     ['POST', /^\/api\/topics$/, async (req) => {
       const topic = createTopic(await readJson(req));
+      council.logCreated(topic.id);
       later(council.open(topic.id));
       return { topic };
     }],
@@ -202,11 +205,20 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
     ['PATCH', /^\/api\/topics\/([\w-]+)$/, async (req, id) => {
       const { topic } = need(id);
       const body = await readJson(req);
+      const before = { ...topic };
       if ('title' in body) topic.title = clip(body.title, 120).replace(/\s+/g, ' ') || topic.title;
       if (DEPTHS.some((d) => d.id === body.depth)) topic.depth = body.depth;
       if (TURNS.some((x) => x.id === body.turns)) topic.turns = body.turns;
       if (SPEAKERS.some((x) => x.id === body.speakers)) topic.speakers = body.speakers;
+      if (fitWindow(body.recent)) topic.recent = fitWindow(body.recent);
       council.saveTopic(id);
+      if (before.title !== topic.title) council.logBoss(id, 'renamed', { from: before.title, to: topic.title });
+      const settingsLog = [['depth', DEPTHS], ['turns', TURNS], ['speakers', SPEAKERS], ['recent', WINDOWS]];
+      for (const [key, list] of settingsLog) {
+        if (before[key] === topic[key]) continue;
+        const value = list.find((x) => x.id === topic[key])?.label ?? progress.t('window_n', { n: topic[key] });
+        council.logBoss(id, 'setting', { name: progress.t(key === 'recent' ? 'window' : key), value: progress.tr(value) });
+      }
       return { topic };
     }],
     ['DELETE', /^\/api\/topics\/([\w-]+)$/, (req, id) => { need(id); council.remove(id); return { ok: true }; }],
@@ -229,7 +241,13 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
       council.answer(id, approval, { allow: body.allow === true, always: body.always === true });
       return { ok: true };
     }],
-    ['POST', /^\/api\/topics\/([\w-]+)\/processes\/([\w-]+)\/stop$/, (req, id, process) => { needReady(id); council.background.stop(id, process); return { ok: true }; }],
+    ['POST', /^\/api\/topics\/([\w-]+)\/processes\/([\w-]+)\/stop$/, (req, id, process) => {
+      needReady(id);
+      const item = council.background.find(id, process);
+      if (item?.code === null) council.logBoss(id, 'process_stopped', { command: item.command });
+      council.background.stop(id, process);
+      return { ok: true };
+    }],
     ['GET', /^\/api\/topics\/([\w-]+)\/changes\/([\w-]+)$/, (req, id, change) => {
       need(id);
       const { path: name, before, after } = readChange(store.path(id, 'changes'), change);
@@ -318,16 +336,19 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, run = ru
       if (!REACTIONS.some((r) => r.id === body.reaction)) throw refuse(400, 'bad_request');
       const message = store.react(id, body.messageId, body.reaction, BOSS.id, true);
       if (!message) throw refuse(404, 'message_missing');
+      council.logReaction(id, BOSS.id, message.id, body.reaction, message.reactions[body.reaction]?.includes(BOSS.id));
       emit({ type: 'update', topicId: id, message });
       return { message };
     }],
     ['POST', /^\/api\/topics\/([\w-]+)\/continue$/, (req, id) => {
       needReady(id);
+      council.logBoss(id, 'resumed');
       council.resume(id);
       return { ok: true };
     }],
     ['POST', /^\/api\/topics\/([\w-]+)\/stop$/, (req, id) => {
       needReady(id);
+      council.logBoss(id, 'stopped');
       council.stop(id);
       return { ok: true };
     }],

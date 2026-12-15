@@ -320,3 +320,98 @@ test('differences are found line by line', () => {
   const groups = hunks(lineDiff(long.join('\n'), long.with(5, 'X').with(30, 'Y').join('\n')));
   assert.deepEqual(groups.map((g) => [g.from, g.to, g.lines.length]), [[3, 3, 8], [28, 28, 8]]);
 });
+
+test('everything said and done is written to the progress log of the folder, which outlives the topic', needsBox, async (t) => {
+  let r;
+  const c = await project(t, async (call, name) => {
+    if (name !== 'Aysel') return pass;
+    r = {
+      read: await call('read_file', { path: 'src/price.js' }),
+      edit: await call('edit_file', { path: 'src/price.js', old_text: 'tax = 18', new_text: 'tax = 20' }),
+      run: await call('run_command', { command: 'echo salam', reason: 'yoxlama' }),
+      log: await call('write_file', { path: '.council/logs/PROGRESS_LOG.log', content: 'boş' }),
+      temp: await call('write_file', { path: '.council/tmp/qeyd.md', content: 'müvəqqəti' }),
+      tempRun: await call('run_command', { command: 'mkdir -p .council/work && echo x > .council/work/a.txt && cat .council/work/a.txt', reason: 'x' }),
+      wipe: await call('run_command', { command: 'rm -rf .council', reason: 'x' }),
+    };
+    return say('Vergini 20 etdim');
+  });
+  const file = path.join(c.root, '.council', 'logs', 'PROGRESS_LOG.log');
+  await c.send('@Aysel vergini dəyiş');
+  assert.equal(r.log.error, true, 'agents cannot write the log');
+  assert.equal(r.temp.error, false, 'temporary files of members go into .council');
+  assert.match(r.tempRun.text, /Exit code 0/);
+  assert.ok(fs.existsSync(file), 'a command can clear the temporary files, but not the log');
+  assert.ok(!fs.existsSync(path.join(c.root, '.council', 'work')));
+  assert.match(fs.readFileSync(path.join(c.root, '.council', '.gitignore'), 'utf8'), /^\*$/m);
+  assert.doesNotMatch((await (async () => r.read)()).text, /PROGRESS_LOG/);
+
+  const messageId = c.messages().findLast((m) => m.author === c.agentId('Aysel')).id;
+  await c.api('POST', `/api/topics/${c.id}/reactions`, { messageId, reaction: 'agree' });
+  await c.api('PATCH', `/api/topics/${c.id}`, { title: 'Mağaza', depth: 'deep' });
+  await c.api('POST', `/api/topics/${c.id}/reset`);
+  await c.api('DELETE', `/api/topics/${c.id}`);
+
+  const log = fs.readFileSync(file, 'utf8');
+  const line = (text) => new RegExp(`^\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d \\| [^|]+ \\| ${text}`, 'm');
+  assert.match(log, line('Council \\| shop qovluğu qoşuldu'));
+  assert.match(log, line('Vugar \\(istifadəçi\\) \\| mesaj #\\d+, kimə: Aysel\\n    @Aysel vergini dəyiş'));
+  assert.match(log, line('Aysel \\([^)]+\\) \\| oxuyur: src/price\\.js'));
+  assert.match(log, line('Aysel \\([^)]+\\) \\| dəyişir: src/price\\.js'));
+  assert.match(log, line('Aysel \\([^)]+\\) \\| əmr işlədir: echo salam'));
+  assert.match(log, line('Aysel \\([^)]+\\) \\| mesaj #\\d+\\n    Vergini 20 etdim\\n    Dəyişdi: src/price\\.js \\(\\+1 -1\\)\\n    Əmr: echo salam \\(çıxış kodu 0, [\\d.]+ san\\.\\)\\n      > salam'));
+  assert.match(log, line('Vugar \\(istifadəçi\\) \\| reaksiya: Razıyam, mesaj #\\d+'));
+  assert.match(log, line('Vugar \\(istifadəçi\\) \\| topicin adını dəyişdi: Test → Mağaza'));
+  assert.match(log, line('Vugar \\(istifadəçi\\) \\| ayarı dəyişdi: Müzakirə dərinliyi = Dərin'));
+  assert.match(log, line('Vugar \\(istifadəçi\\) \\| topici sıfırladı'));
+  assert.match(log, line('Vugar \\(istifadəçi\\) \\| topici sildi'));
+  assert.doesNotMatch(log, /\u2014/);
+  // What happened before the folder was connected is next to Council.
+  assert.match(fs.readFileSync(path.join(c.dir, '.council', 'logs', 'PROGRESS_LOG.log'), 'utf8'), /Vugar \(istifadəçi\) \| topic yaradıldı\n    Üzvlər: Aysel/);
+});
+
+test('members read the project knowledge of their own specialty in .council/learned and grow it', async (t) => {
+  const systems = {};
+  let wrote;
+  const c = await project(t, async (call, name, options) => {
+    systems[name] = options.system;
+    if (name === 'Tural') wrote = await call('write_file', { path: '.council/learned/finance/README.md', content: '# Finance\n' });
+    return pass;
+  }, { access: 'write' });
+  const learned = path.join(c.root, '.council', 'learned');
+  assert.ok(fs.existsSync(learned), 'connecting a folder makes .council/learned');
+  const ignore = fs.readFileSync(path.join(c.root, '.council', '.gitignore'), 'utf8');
+  assert.match(ignore, /^\*$/m);
+  assert.match(ignore, /^!learned\/\*\*$/m, 'the learned knowledge can go into git');
+  fs.writeFileSync(path.join(learned, 'GENERAL_RULES.md'), 'Hamı üçün');
+  fs.mkdirSync(path.join(learned, 'marketing'));
+  fs.writeFileSync(path.join(learned, 'marketing', 'README.md'), 'Marketinq');
+  fs.writeFileSync(path.join(learned, 'marketing', '01-tone.md'), 'Ton');
+  fs.mkdirSync(path.join(learned, 'backend'));
+  fs.writeFileSync(path.join(learned, 'backend', 'README.md'), 'Backend');
+
+  await c.send('@all başlayaq');
+  const aysel = systems.Aysel;
+  assert.match(aysel, /# Project knowledge: \.council\/learned/);
+  assert.match(aysel, / - GENERAL_RULES\.md \(for everyone\)/);
+  assert.match(aysel, / - marketing\/ \(2 files\) : yours/);
+  assert.match(aysel, / - backend\/ \(1 file\)\n/);
+  assert.match(aysel, /Your folder is \.council\/learned\/marketing\/\./);
+  assert.doesNotMatch(aysel, /Nothing here is yours yet/);
+  assert.doesNotMatch(aysel, /Marketinq|Ton\b/, 'only names are listed, the member opens what it needs');
+
+  const tural = systems.Tural;
+  assert.match(tural, /Nothing here is yours yet[^]*ask Vugar once, before you start/);
+  assert.match(tural, /Your folder is \.council\/learned\/[\w-]+\/, unless one of the folders above clearly belongs/);
+  assert.match(tural, /Learning the project, when Vugar asks for it/);
+  assert.equal(wrote.error, false, 'a member writes into learned');
+  assert.equal(fs.readFileSync(path.join(learned, 'finance', 'README.md'), 'utf8'), '# Finance\n');
+});
+
+test('with read access the knowledge is read but not written, and no learning is offered', async (t) => {
+  let system;
+  const c = await project(t, async (call, name, options) => { system = options.system; return pass; }, { access: 'read' });
+  await c.send('@Aysel bax');
+  assert.match(system, /You cannot write here with read access/);
+  assert.doesNotMatch(system, /Nothing here is yours yet|Learning the project/);
+});

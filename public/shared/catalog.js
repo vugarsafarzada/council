@@ -97,6 +97,26 @@ export const SPEAKERS = [
   { id: 'all', icon: 'users', label: l('Hamı', 'Everybody', 'Все'), hint: l('Hər mesajı bütün üzvlər oxuyur', 'Every member reads every message', 'Каждое сообщение читают все') },
 ];
 
+/** How many of the latest messages a member reads word for word. Older ones reach it as short minutes, and with "all"
+ * nothing is summarised. "custom" stands for a number the boss types. Topics without the field use 30. */
+export const WINDOWS = [
+  { id: 10, icon: 'coins', label: l('10 mesaj', '10 messages', '10 сообщений'), hint: l('Ən qənaətli', 'Cheapest', 'Дешевле всего') },
+  { id: 30, icon: 'scale', label: l('30 mesaj', '30 messages', '30 сообщений'), hint: l('Tövsiyə olunur', 'Recommended', 'Рекомендуется') },
+  { id: 50, icon: 'layers', label: l('50 mesaj', '50 messages', '50 сообщений'), hint: l('Daha çox kontekst', 'More context', 'Больше контекста') },
+  { id: 80, icon: 'library', label: l('80 mesaj', '80 messages', '80 сообщений'), hint: l('Uzun söhbətlər', 'Long talks', 'Длинные беседы') },
+  { id: 'all', icon: 'messages-square', label: l('Hamısı', 'All', 'Все'), hint: l('Xülasəsiz, ən bahalı', 'No minutes, costliest', 'Без сводки, дороже всего') },
+  { id: 'custom', icon: 'pen-line', label: l('Öz sayım', 'My number', 'Своё число'), hint: l('İstədiyiniz qədər', 'As many as you want', 'Сколько нужно') },
+];
+export const DEFAULT_WINDOW = 30;
+export const WINDOW_MAX = 500;
+/** "all", a whole number of messages from 1 to WINDOW_MAX, or null for anything else. */
+export const fitWindow = (value) => (value === 'all' ? 'all' : Number.isInteger(value) && value >= 1 && value <= WINDOW_MAX ? value : null);
+/** The number of latest messages read in full; Infinity for "all". */
+export const windowOf = (topic) => {
+  const value = fitWindow(topic?.recent) ?? DEFAULT_WINDOW;
+  return value === 'all' ? Infinity : value;
+};
+
 /** Tokens in a short form: 950, 12k, 1.4M. */
 export const shortTokens = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n ?? 0));
 

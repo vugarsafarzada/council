@@ -105,6 +105,25 @@ Press **Connect a folder** while creating a topic, or later in the panel on the 
 - Files with secrets (`.env`, private keys and similar) are closed to the file tools. Commands can still read the ones inside the project, because your program needs them to run.
 - The folder belongs to the topic, so every member of that topic works in the same one. Other topics do not see it.
 
+### Project knowledge
+
+`.council/learned` in the folder holds what members learned about the project: how code is written there, where things are and why, how the team works. Council makes the folder when you connect a project.
+
+- Files directly in `learned/` (such as `GENERAL_RULES.md`) are for everyone. Each specialty has its own folder, such as `frontend/` or `backend/`, with a `README.md` as its index.
+- A member reads only the files for everyone and the folder of its own specialty, and opens the rest only when a task crosses into it. Read it before working, act by it, and look there first with a question.
+- What a member learns about the project in its specialty goes into its folder, in English, so that any AI agent understands it.
+- A member with no folder of its own asks you once, before its first real job, whether it should learn the project first. If you say yes, it studies how work has been done so far, writes its folder and asks the team lead (or you) to review it. If you say no, it goes on without.
+- Unlike the log and the temporary files, `learned/` is not hidden from git, so the knowledge can be shared with the repository.
+
+### Progress log
+
+Everything that happens in a topic is written to `.council/logs/PROGRESS_LOG.log` in its folder: every message in full, what each member read, changed, created and deleted, every command with its exit code and the end of its output, the permissions you gave or refused, the steps the facilitator chose and the settings you changed. Each line starts with the date, the time, the topic and who did it.
+
+- Topics without a folder write the same log in the folder Council was started from (`COUNCIL_HOME` changes it).
+- The log only grows. Deleting or resetting a topic leaves it, and members cannot change or delete it, not even with a command.
+- Members keep their temporary files and folders in `.council` too, next to the log, instead of scattering them over the project.
+- `.council/.gitignore` keeps the log and the temporary files out of git, because they hold whole conversations. Delete that file if you want to commit them too.
+
 ## Privacy and safety
 
 - The server only accepts connections from your own computer. Your conversations go to Anthropic or OpenAI through the tool you signed in to, and nowhere else by design. Agents can also search the web, and skill searches go to skills.sh.
@@ -125,6 +144,7 @@ Set these as environment variables, for example `PORT=4800 npm start`.
 | `COUNCIL_USER` | Your name, so it is not asked for |
 | `COUNCIL_DATA` | Folder for agents, topics and files, `data/` by default |
 | `COUNCIL_SKILLS` | Folder for skills, `skills/` by default |
+| `COUNCIL_HOME` | Where topics without a folder keep `.council/logs/PROGRESS_LOG.log`, the folder Council was started from by default |
 | `COUNCIL_CLAUDE`, `COUNCIL_CODEX`, `COUNCIL_CHROME` | Paths to the programs, if they are not found |
 
 ## If something does not work

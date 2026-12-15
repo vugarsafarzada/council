@@ -6,13 +6,38 @@ import { t, tr } from './i18n.js';
 import { state, putAgent, activeAgents, labelOf, engineLabel, fitEngine, modelOf } from './state.js';
 import { skillsDialog } from './skills.js';
 import { ownSpecialties, builtInSpecialties, matches, progressOf, specialtyTools, specialtyDialog, onSpecialties } from './specialties.js';
-import { NAMES, TEMPERS, TEMPER_LENGTH, PROVIDERS, EFFORTS, DEPTHS, TURNS, SPEAKERS } from '/shared/catalog.js';
+import { NAMES, TEMPERS, TEMPER_LENGTH, PROVIDERS, EFFORTS, DEPTHS, TURNS, SPEAKERS, WINDOWS, DEFAULT_WINDOW, WINDOW_MAX, fitWindow } from '/shared/catalog.js';
 
 export const depthChoices = (current, onChange) =>
   choices(DEPTHS.map((d) => ({ id: d.id, icon: d.icon, label: tr(d.label), hint: tr(d.hint) })), current, onChange, t('depth'));
 
 export const speakersChoices = (current, onChange) =>
   choices(SPEAKERS.map((x) => ({ id: x.id, icon: x.icon, label: tr(x.label), hint: tr(x.hint) })), current ?? SPEAKERS[0].id, onChange, t('speakers'), 'two');
+
+/** The presets, "all" and a number of one's own. `onChange` receives "all" or a whole number. */
+export function windowPicker(current, onChange) {
+  const value = fitWindow(current) ?? DEFAULT_WINDOW;
+  const preset = WINDOWS.some((x) => x.id === value);
+  const input = h('input', { class: 'field window-input', type: 'number', min: '1', max: String(WINDOW_MAX), step: '1', inputmode: 'numeric',
+    value: String(typeof value === 'number' ? value : DEFAULT_WINDOW), 'aria-label': t('window_custom') });
+  const commit = () => {
+    const n = Math.round(Number(input.value));
+    const fitted = Number.isFinite(n) && input.value.trim() ? Math.min(WINDOW_MAX, Math.max(1, n)) : DEFAULT_WINDOW;
+    input.value = String(fitted);
+    onChange(fitted);
+  };
+  input.addEventListener('change', commit);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); } });
+  const row = h('label', { class: 'window-custom' }, input, h('span', { class: 'hint-text' }, t('window_custom_hint', { max: WINDOW_MAX })));
+  row.hidden = preset;
+  const grid = choices(WINDOWS.map((x) => ({ id: x.id, icon: x.icon, label: tr(x.label), hint: tr(x.hint) })), preset ? value : 'custom', (id) => {
+    row.hidden = id !== 'custom';
+    if (id !== 'custom') return onChange(id);
+    commit();
+    requestAnimationFrame(() => { input.focus(); input.select(); });
+  }, t('window'));
+  return h('div', { class: 'window-pick' }, grid, row);
+}
 
 export const turnsChoices = (current, onChange) =>
   choices(TURNS.map((x) => ({ id: x.id, icon: x.icon, label: tr(x.label), hint: tr(x.hint) })), current ?? TURNS[0].id, onChange, t('turns'), 'two');

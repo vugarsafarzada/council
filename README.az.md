@@ -88,6 +88,25 @@ Yeni topic ekranında və ya sağdakı paneldə **Qovluq qoş** düyməsini bas�
 - `.env`, şəxsi açar və buna bənzər fayllar fayl alətlərinə bağlıdır. Layihənin içindəkiləri əmrlər oxuya bilir, çünki proqramınız onlarsız işləmir.
 - Qovluq topicə aiddir: həmin topicin bütün üzvləri eyni qovluqda işləyir, başqa topiclər onu görmür.
 
+### Layihə bilikləri
+
+Qovluqdakı `.council/learned` üzvlərin layihə haqqında öyrəndiklərini saxlayır: kodun burada necə yazıldığını, harada nəyin olduğunu və niyə olduğunu, komandanın necə işlədiyini. Layihə qoşulanda Council bu qovluğu özü yaradır.
+
+- Birbaşa `learned/` içindəki fayllar (məsələn `GENERAL_RULES.md`) hamı üçündür. Hər ixtisasın öz qovluğu var, məsələn `frontend/` və ya `backend/`, indeksi isə `README.md`-dir.
+- Üzv yalnız hamı üçün olan faylları və öz ixtisasının qovluğunu oxuyur, qalanını yalnız tapşırıq ora toxunanda açır. İşə başlamazdan əvvəl oxuyur, ona görə hərəkət edir, sualı olanda ilk ora baxır.
+- Üzvün öz ixtisasında layihə haqqında öyrəndikləri onun qovluğuna yazılır, ingiliscə, hər AI agentin anlayacağı şəkildə.
+- Öz qovluğu olmayan üzv ilk real işdən əvvəl sizdən bir dəfə soruşur: əvvəlcə layihəni öyrənsinmi? "Hə" desəniz, indiyə qədər işin necə görüldüyünü öyrənir, qovluğunu yazır və yoxlama üçün komanda rəhbərinə (yoxdursa sizə) xəbər verir. "Yox" desəniz, onsuz davam edir.
+- Jurnaldan və müvəqqəti fayllardan fərqli olaraq `learned/` git-dən gizlədilmir, bilikləri repo ilə paylaşmaq olar.
+
+### Gedişat jurnalı
+
+Topicdə baş verən hər şey qovluqdakı `.council/logs/PROGRESS_LOG.log` faylına yazılır: bütün mesajlar tam, hər üzvün nəyi oxuduğu, dəyişdiyi, yaratdığı və sildiyi, hər əmr çıxış kodu və nəticəsinin sonu ilə, verdiyiniz və ya vermədiyiniz icazələr, fasilitatorun seçdiyi addımlar və dəyişdiyiniz ayarlar. Hər sətir tarix, saat, topic və kimin etdiyi ilə başlayır.
+
+- Qovluğu olmayan topiclər eyni jurnalı Council-in işə salındığı qovluğa yazır (`COUNCIL_HOME` ilə dəyişmək olar).
+- Jurnal yalnız böyüyür. Topici silmək və ya sıfırlamaq ona toxunmur, üzvlər onu nə alətlə, nə də əmrlə dəyişə və silə bilmir.
+- Üzvlər öz müvəqqəti fayl və qovluqlarını da layihəyə səpələmək əvəzinə `.council` içində, jurnalın yanında saxlayır.
+- `.council/.gitignore` jurnalı və müvəqqəti faylları git-dən kənarda saxlayır, çünki orada bütün söhbətlər var. Onları da commit etmək istəsəniz, həmin faylı silin.
+
 ## Goal
 
 Goal olmayanda müzakirə seçdiyiniz dövrələrdən sonra dayanır. Goal olanda özü davam edir. `/goal` yazıb nəyə çatmaq istədiyinizi əlavə edin, ya da hədəf düyməsini basın. Nəyin hazır sayılacağını da yazın, sonu bu müəyyən edir.
@@ -149,7 +168,7 @@ Agentlər sizdən öyrənir. İrad bildirəndə, nəyi bəyəndiyinizi deyəndə
 | `data/` | Subagentlər, topiclər, mesajlar, fayllar |
 | `test/` | `npm test` |
 
-Ayarlar (mühit dəyişənləri): `PORT`, `COUNCIL_USER` (ad soruşulmasın deyə əvvəlcədən adınız), `COUNCIL_DATA`, `COUNCIL_SKILLS`, `COUNCIL_CHROME`.
+Ayarlar (mühit dəyişənləri): `PORT`, `COUNCIL_USER` (ad soruşulmasın deyə əvvəlcədən adınız), `COUNCIL_DATA`, `COUNCIL_SKILLS`, `COUNCIL_HOME`, `COUNCIL_CHROME`.
 
 ## Lisenziya
 

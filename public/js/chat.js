@@ -6,8 +6,8 @@ import { t, tr, errorText } from './i18n.js';
 import { state, membersOf, labelOf, engineLabel, agentById } from './state.js';
 import { createTable } from './table.js';
 import { createComposer } from './composer.js';
-import { depthChoices, turnsChoices, speakersChoices, addMemberDialog } from './pickers.js';
-import { shortTokens, DEPTHS, TURNS, SPEAKERS } from '/shared/catalog.js';
+import { depthChoices, turnsChoices, speakersChoices, windowPicker, addMemberDialog } from './pickers.js';
+import { shortTokens, DEPTHS, TURNS, SPEAKERS, WINDOWS, DEFAULT_WINDOW, fitWindow } from '/shared/catalog.js';
 import { stageInfo } from './agents.js';
 import { createGoalBar, goalDialog, goalAction } from './goal.js';
 import { folderSection, approvalCard, connectFolder } from './folder.js';
@@ -184,6 +184,7 @@ export function chatView({ topic, messages, live }) {
     folder: fold('folder', 'folder-code', t('folder'), true, folder),
     files: fold('files', 'paperclip', t('files'), false, fileList),
     speakers: fold('speakers', 'target', t('speakers'), false, speakersChoices(topic.speakers, set('speakers'))),
+    window: fold('window', 'history', t('window'), false, windowPicker(topic.recent, set('recent')), h('p', { class: 'fold-note' }, t('window_hint'))),
     turns: fold('turns', 'users', t('turns'), false, turnsChoices(topic.turns, set('turns'))),
     depth: fold('depth', 'messages-square', t('depth'), false, depthChoices(topic.depth, set('depth'))),
     usage: fold('usage', 'gauge', t('usage'), false, usageBox),
@@ -191,13 +192,15 @@ export function chatView({ topic, messages, live }) {
   /** The summaries of the setting sections follow the topic. A choice that was just made is shown before the server answers. */
   function paintSettings() {
     sections.speakers.meta(label(SPEAKERS, topic.speakers));
+    const recent = fitWindow(topic.recent) ?? DEFAULT_WINDOW;
+    sections.window.meta(recent === 'all' ? label(WINDOWS, 'all') : t('window_n', { n: recent }));
     sections.turns.meta(label(TURNS, topic.turns));
     sections.depth.meta(label(DEPTHS, topic.depth));
   }
   panel.append(
     h('header', { class: 'panel-head' }, h('h2', {}, t('table')), iconButton('x', t('close'), () => togglePanel(false))),
     h('div', { class: 'panel-scroll' }, table.el,
-      sections.members.el, sections.folder.el, sections.files.el, sections.speakers.el, sections.turns.el, sections.depth.el, sections.usage.el,
+      sections.members.el, sections.folder.el, sections.files.el, sections.speakers.el, sections.window.el, sections.turns.el, sections.depth.el, sections.usage.el,
       h('div', { class: 'panel-actions' },
         h('button', { type: 'button', class: 'btn', onclick: async () => {
           const title = await promptDialog({ title: t('topic_rename'), value: topic.title, action: t('save') });

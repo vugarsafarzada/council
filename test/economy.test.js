@@ -87,6 +87,52 @@ test('a long conversation is read as a summary plus the latest messages', async 
   assert.equal(c.store.get(c.id).topic.digest, undefined);
 });
 
+test('the boss chooses how many of the latest messages are read in full', async (t) => {
+  const prompts = {};
+  const summaries = [];
+  const c = await setup(t, (name, prompt) => { prompts[name] = prompt; return pass; }, {
+    speakers: () => ['Aysel'],
+    summary: (options) => { summaries.push(options.prompt); return `Xülasə ${summaries.length}`; },
+  });
+  const { topic } = c.store.get(c.id);
+  for (let i = 1; i <= 60; i++) c.store.addMessage(c.id, { author: 'user', text: `Mesaj ${i}` });
+
+  await c.api('PATCH', `/api/topics/${c.id}`, { recent: 10 });
+  assert.equal(topic.recent, 10);
+  await c.send('@Aysel qısa oxu');
+  assert.equal(summaries.length, 1);
+  assert.match(summaries[0], /Mesaj 50\b/, 'everything before the latest ten goes into the minutes');
+  assert.match(prompts.Aysel, /Minutes of the earlier conversation/);
+  assert.doesNotMatch(prompts.Aysel, /Mesaj 50\b/);
+  assert.match(prompts.Aysel, /Mesaj 55\b/);
+
+  // A bigger window shows older messages again in full, next to the minutes.
+  await c.api('PATCH', `/api/topics/${c.id}`, { recent: 80 });
+  await c.send('@Aysel hamısını oxu');
+  assert.match(prompts.Aysel, /Mesaj 1\b/);
+  assert.match(prompts.Aysel, /Mesaj 30\b/);
+
+  // A number of one's own, and the whole history without minutes.
+  for (const bad of [0, 501, 2.5, '40', 'some']) {
+    await c.api('PATCH', `/api/topics/${c.id}`, { recent: bad });
+    assert.equal(topic.recent, 80, `${bad} is refused`);
+  }
+  await c.api('PATCH', `/api/topics/${c.id}`, { recent: 25 });
+  assert.equal(topic.recent, 25);
+  await c.send('@Aysel 25 oxu');
+  assert.match(prompts.Aysel, /Minutes of the earlier conversation/);
+  assert.doesNotMatch(prompts.Aysel, /Mesaj 30\b/);
+  assert.match(prompts.Aysel, /Mesaj 45\b/);
+
+  await c.api('PATCH', `/api/topics/${c.id}`, { recent: 'all' });
+  assert.equal(topic.recent, 'all');
+  const before = summaries.length;
+  await c.send('@Aysel hamısı');
+  assert.equal(summaries.length, before, 'nothing is summarised');
+  assert.doesNotMatch(prompts.Aysel, /Minutes/);
+  assert.match(prompts.Aysel, /Mesaj 1\b[^]*Mesaj 60\b/);
+});
+
 test('what every call spends is kept by topic, member and message', async (t) => {
   const c = await setup(t, (name) => (name === 'Aysel' ? say('Cavab') : pass));
   // The opening of the test room spent something already.

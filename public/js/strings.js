@@ -358,6 +358,11 @@ export const STRINGS = {
 
   // Spending
   speakers: ['Kim cavab verir', 'Who answers', 'Кто отвечает'],
+  window: ['Oxunan mesajlar', 'Messages read', 'Читаемые сообщения'],
+  window_n: ['{n} mesaj', '{n} messages', '{n} сообщ.'],
+  window_custom: ['Mesaj sayı', 'Number of messages', 'Число сообщений'],
+  window_custom_hint: ['1-dən {max}-ə qədər, Enter ilə saxlanır', 'From 1 to {max}, saved with Enter', 'От 1 до {max}, сохраняется по Enter'],
+  window_hint: ['Üzvlər son mesajları tam oxuyur, əvvəlkiləri qısa xülasə kimi. Bütün tarixçə faylda qalır, lazım olanda açıb oxuyurlar.', 'Members read the latest messages in full and the earlier ones as short minutes. The whole history stays in a file they open when needed.', 'Участники читают последние сообщения полностью, а более ранние как краткую сводку. Вся история остаётся в файле, его открывают при необходимости.'],
   usage: ['Sərf', 'Spending', 'Расход'],
   usage_none: ['Hələ sərf yoxdur.', 'Nothing spent yet.', 'Пока ничего не потрачено.'],
   usage_total: ['token, {calls} model çağırışı. Oxunanın {cached}%-i keşdən gəlib, o daha ucuzdur.', 'tokens in {calls} model calls. {cached}% of what was read came from the cache, which is cheaper.', 'токенов за {calls} вызовов модели. {cached}% прочитанного взято из кэша, это дешевле.'],

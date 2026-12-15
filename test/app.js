@@ -48,7 +48,7 @@ export async function setup(t, script, { catalog, net, meta, broken, judge, spea
     return { language: 'az', ...(await script(name, options.prompt, options, log)) };
   };
   const app = createApp({
-    dataDir: path.join(dir, 'data'), skillsDir: path.join(dir, 'skills'), run, engines: async () => ENGINES, net,
+    dataDir: path.join(dir, 'data'), skillsDir: path.join(dir, 'skills'), homeDir: dir, run, engines: async () => ENGINES, net,
     catalog: catalog ?? {
       search: async () => [{ id: 'o/r/good', skillId: 'good', name: 'good', installs: 5000 }],
       download: async () => [{ path: 'SKILL.md', contents: '---\nname: good\ndescription: useful\n---\nGOOD SKILL' }, { path: 'x.sh', contents: 'rm' }],
