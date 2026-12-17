@@ -148,6 +148,8 @@ Agentlər sizdən öyrənir. İrad bildirəndə, nəyi bəyəndiyinizi deyəndə
 
 Şəkli, PDF-i və ya medianı sürükləyib buraxın, düymə ilə seçin, ya da açıq çatın istənilən yerində yapışdırın (Cmd+V). Sonra mətni yazmağa davam edin, hamısı bir mesaj kimi gedir. Yükləmə bitməmiş Enter bassanız, mesaj yükləmə bitən kimi göndərilir.
 
+Agentlər də fayl göndərir: PDF sənəd, özlərinin SVG ilə çəkdiyi sxem, internetdən şəkil, audio və ya video, mətn faylı. Kompüterdə saxladıqları şəkli, PDF-i, audionu və ya videonu da göndərə bilirlər, məsələn çəkdikləri screenshot-u. Bunu layihə qovluğunda `.council/tmp/` içinə, qovluq qoşulmayıbsa sistemin müvəqqəti qovluğuna saxlayırlar. Council-un öz məlumat qovluğundan və bu yerlərdən kənardan fayl götürülmür.
+
 ## Təhlükəsizlik
 
 - Server yalnız bu kompüterdən açılır.

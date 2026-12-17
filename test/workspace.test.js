@@ -415,3 +415,19 @@ test('with read access the knowledge is read but not written, and no learning is
   assert.match(system, /You cannot write here with read access/);
   assert.doesNotMatch(system, /Nothing here is yours yet|Learning the project/);
 });
+
+test('a screenshot saved in .council/tmp of the folder reaches the chat by its relative path', async (t) => {
+  let r;
+  const c = await project(t, async (call, name, options) => {
+    if (name !== 'Aysel') return pass;
+    r = { outside: await call('share_saved', { path: '../outside.txt' }), shot: await call('share_saved', { path: '.council/tmp/ekran.gif' }) };
+    return say('Budur');
+  });
+  fs.mkdirSync(path.join(c.root, '.council/tmp'), { recursive: true });
+  fs.writeFileSync(path.join(c.root, '.council/tmp/ekran.gif'), Buffer.from('R0lGODlhAQABAAAAACw=', 'base64'));
+  await c.api('POST', `/api/topics/${c.id}/messages`, { text: '@Aysel göstər' });
+  await c.idle();
+  assert.equal(r.outside.error, true);
+  assert.equal(r.shot.error, false, r.shot.text);
+  assert.deepEqual(c.messages().at(-1).attachments.map((a) => [a.name, a.kind]), [['ekran.gif', 'image']]);
+});

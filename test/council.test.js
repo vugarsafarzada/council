@@ -108,6 +108,27 @@ test('agents attach files through their own tools', async (t) => {
   assert.match(res.headers.get('content-security-policy'), /sandbox/);
 });
 
+test('agents share media files they saved on this computer', async (t) => {
+  const shots = fs.mkdtempSync(path.join(os.tmpdir(), 'council-shot-'));
+  t.after(() => fs.rmSync(shots, { recursive: true, force: true }));
+  const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da6364f8ff0f0000030101005c6e5ad40000000049454e44ae426082', 'hex');
+  fs.writeFileSync(path.join(shots, 'ekran.png'), png);
+  fs.writeFileSync(path.join(shots, 'qeyd.txt'), 'x');
+  const errors = [];
+  const c = await setup(t, async (name, prompt, { mcpUrl }) => {
+    const share = (p) => fetch(mcpUrl, { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'share_saved', arguments: { path: p } } }) }).then((r) => r.json());
+    for (const p of [path.join(shots, 'qeyd.txt'), path.join(shots, 'yox.png'), path.join(c.dir, 'data', 'agents.json'), '/etc/hosts']) errors.push((await share(p)).result.isError);
+    assert.equal((await share(path.join(shots, 'ekran.png'))).result.isError, undefined);
+    return say('Screenshot budur');
+  });
+  await c.api('POST', `/api/topics/${c.id}/messages`, { text: '@Aysel göstər' });
+  await c.idle();
+  assert.deepEqual(errors, [true, true, true, true]);
+  const [file] = c.messages()[1].attachments;
+  assert.deepEqual([file.name, file.kind, file.size], ['ekran.png', 'image', png.length]);
+  assert.deepEqual(Buffer.from(await (await fetch(`${c.base}/files/${c.id}/${file.file}`)).arrayBuffer()), png);
+});
+
 test('uploads reach the agents, ranges work, html is never inline', async (t) => {
   let seen = '';
   const c = await setup(t, (name, prompt) => { seen = prompt; return pass; });
