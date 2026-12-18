@@ -502,6 +502,10 @@ input[type="range"]::-moz-range-thumb { width: 10px; height: 10px; border: 0; bo
 @media (hover: hover) { .fold > summary:hover .fold-title, .fold > summary:hover > .i:first-child { color: var(--text); } }
 .fold-body { padding: 2px 0 14px; animation: fade .25s; }
 .window-pick { display: grid; gap: 8px; }
+.window-count { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 2px 10px; font-size: 13px; }
+.window-count svg { width: 16px; height: 16px; color: var(--muted); }
+.window-count span:first-of-type { font-weight: 600; }
+.window-split { flex-basis: 100%; padding-left: 24px; font-size: 12px; color: var(--muted); }
 .window-custom { display: flex; align-items: center; gap: 10px; animation: fade .25s; }
 .window-custom[hidden] { display: none; }
 .window-input { width: 88px; flex: none; text-align: center; font-variant-numeric: tabular-nums; }

@@ -360,6 +360,8 @@ export const STRINGS = {
   speakers: ['Kim cavab verir', 'Who answers', 'Кто отвечает'],
   window: ['Oxunan mesajlar', 'Messages read', 'Читаемые сообщения'],
   window_n: ['{n} mesaj', '{n} messages', '{n} сообщ.'],
+  window_total: ['Topicdə indi {n} mesaj var', 'The topic has {n} {n|message|messages} now', 'Сейчас в теме {n} {n|сообщение|сообщения|сообщений}'],
+  window_split: ['{full} tam, {short} xülasə kimi oxunur', '{full} read in full, {short} as minutes', '{full} полностью, {short} как сводка'],
   window_custom: ['Mesaj sayı', 'Number of messages', 'Число сообщений'],
   window_custom_hint: ['1-dən {max}-ə qədər, Enter ilə saxlanır', 'From 1 to {max}, saved with Enter', 'От 1 до {max}, сохраняется по Enter'],
   window_hint: ['Üzvlər son mesajları tam oxuyur, əvvəlkiləri qısa xülasə kimi. Bütün tarixçə faylda qalır, lazım olanda açıb oxuyurlar.', 'Members read the latest messages in full and the earlier ones as short minutes. The whole history stays in a file they open when needed.', 'Участники читают последние сообщения полностью, а более ранние как краткую сводку. Вся история остаётся в файле, его открывают при необходимости.'],

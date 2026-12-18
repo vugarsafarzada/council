@@ -176,6 +176,7 @@ export function chatView({ topic, messages, live }) {
     return { el, meta: (text) => { meta.textContent = text ?? ''; } };
   };
   const label = (list, id) => tr((list.find((x) => x.id === id) ?? list[0]).label);
+  const windowCount = h('p', { class: 'window-count' });
   const set = (key) => (value) => api('PATCH', `/topics/${topic.id}`, { [key]: value }).catch((e) => toast(e.message));
   const sections = {
     members: fold('members', 'users', t('members'), true, memberList,
@@ -184,7 +185,7 @@ export function chatView({ topic, messages, live }) {
     folder: fold('folder', 'folder-code', t('folder'), true, folder),
     files: fold('files', 'paperclip', t('files'), false, fileList),
     speakers: fold('speakers', 'target', t('speakers'), false, speakersChoices(topic.speakers, set('speakers'))),
-    window: fold('window', 'history', t('window'), false, windowPicker(topic.recent, set('recent')), h('p', { class: 'fold-note' }, t('window_hint'))),
+    window: fold('window', 'history', t('window'), false, windowCount, windowPicker(topic.recent, set('recent')), h('p', { class: 'fold-note' }, t('window_hint'))),
     turns: fold('turns', 'users', t('turns'), false, turnsChoices(topic.turns, set('turns'))),
     depth: fold('depth', 'messages-square', t('depth'), false, depthChoices(topic.depth, set('depth'))),
     usage: fold('usage', 'gauge', t('usage'), false, usageBox),
@@ -194,8 +195,17 @@ export function chatView({ topic, messages, live }) {
     sections.speakers.meta(label(SPEAKERS, topic.speakers));
     const recent = fitWindow(topic.recent) ?? DEFAULT_WINDOW;
     sections.window.meta(recent === 'all' ? label(WINDOWS, 'all') : t('window_n', { n: recent }));
+    paintCount();
     sections.turns.meta(label(TURNS, topic.turns));
     sections.depth.meta(label(DEPTHS, topic.depth));
+  }
+  /** How many messages the topic has now, and how many of them are read in full. System notes are not read. */
+  function paintCount() {
+    const total = messages.filter((m) => m.author !== 'system').length;
+    const recent = fitWindow(topic.recent) ?? DEFAULT_WINDOW;
+    const full = recent === 'all' ? total : Math.min(total, recent);
+    windowCount.replaceChildren(icon('messages-square'), h('span', {}, t('window_total', { n: total })),
+      total > full ? h('span', { class: 'window-split' }, t('window_split', { full, short: total - full })) : null);
   }
   panel.append(
     h('header', { class: 'panel-head' }, h('h2', {}, t('table')), iconButton('x', t('close'), () => togglePanel(false))),
@@ -384,12 +394,14 @@ export function chatView({ topic, messages, live }) {
         paintHeader();
         paintMembers();
         paintFiles();
+        paintCount();
       } else if (event.type === 'rewind') {
         topic = event.topic;
         const at = messages.findIndex((m) => m.id >= event.from);
         if (at >= 0) messages.splice(at);
         paintFeed();
         paintFiles();
+        paintCount();
         paintGoal();
         paintHeader();
         paintTail();
@@ -401,6 +413,7 @@ export function chatView({ topic, messages, live }) {
         feed.append(node);
         table.point(event.message.author, event.message.to.includes('all') ? members.map((a) => a.id) : event.message.to);
         if (event.message.attachments.length) paintFiles();
+        if (event.message.author !== 'system') paintCount();
         paintTail();
         if (follow || event.message.author === boss.id) toBottom(true);
         else { unseen++; paintJump(); }
