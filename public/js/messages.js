@@ -172,7 +172,10 @@ export function messageNode(message, previous, ctx) {
     h('div', { class: 'msg-col' },
       !mine && !grouped && h('header', { class: 'msg-head' }, link({ class: 'msg-name' }, person.name), h('span', {}, labelOf(person))),
       h('div', { class: 'bubble-row' }, bubble, tools),
-      h('div', { class: 'msg-foot' }, chips, message.usage && h('span', { class: 'msg-usage', title: t('usage_message', { input: message.usage.input.toLocaleString(), cached: message.usage.cached.toLocaleString(), output: message.usage.output.toLocaleString() }) }, icon('gauge'), shortTokens(message.usage.input + message.usage.output)), h('time', { datetime: message.at }, clock(message.at), mine && icon('check-check')))));
+      // The time and the number stay in place, the spending shows on hover after them, so nothing leaves a gap.
+      h('div', { class: 'msg-foot' }, chips, h('time', { datetime: message.at }, clock(message.at), mine && icon('check-check')),
+        h('span', { class: 'msg-id', title: t('message_number') }, `#${message.id}`),
+        message.usage && h('span', { class: 'msg-usage', title: t('usage_message', { input: message.usage.input.toLocaleString(), cached: message.usage.cached.toLocaleString(), output: message.usage.output.toLocaleString() }) }, icon('gauge'), shortTokens(message.usage.input + message.usage.output)))));
   for (const ref of bubble.querySelectorAll('[data-jump]')) {
     const target = ctx.find(Number(ref.dataset.jump));
     ref.title = `${agentById(target.author).name}: ${brief(target)}`;

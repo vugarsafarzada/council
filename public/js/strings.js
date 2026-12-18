@@ -143,6 +143,7 @@ export const STRINGS = {
   first_title: ['Hamı yerindədir', 'Everyone is here', 'Все на месте'],
   first_text: ['İlk sözü siz deyin. Hamıya yazın, ya da @ ilə birini seçin.', 'You speak first. Write to everyone or pick one person with @.', 'Начните вы. Напишите всем или выберите кого-то через @.'],
   resume: ['Müzakirəni davam etdir', 'Continue the discussion', 'Продолжить обсуждение'],
+  message_number: ['Mesajın nömrəsi', 'Message number', 'Номер сообщения'],
   new_messages: ['{n} yeni mesaj', '{n} new {n|message|messages}', '{n} {n|новое сообщение|новых сообщения|новых сообщений}'],
   to_end: ['Sona keç', 'Go to the end', 'В конец'],
   message: ['Mesaj', 'Message', 'Сообщение'],
