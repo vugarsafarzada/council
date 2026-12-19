@@ -185,6 +185,14 @@ export function createApp({ dataDir = DATA_DIR, skillsDir = SKILLS_DIR, homeDir 
       later(book.prepare(agent.id));
       return { agent: book.view(agent) };
     }],
+    ['POST', /^\/api\/agents\/([\w-]+)\/duplicate$/, async (req, id) => {
+      const body = await readJson(req);
+      const parts = Array.isArray(body.parts) ? body.parts : [];
+      const agent = book.duplicate(id, { name: body.name, parts });
+      if (parts.includes('lessons') && lessons.copy(id, agent)) emit({ type: 'lessons', agentId: agent.id });
+      later(book.prepare(agent.id));
+      return { agent: book.view(agent) };
+    }],
     ['PATCH', /^\/api\/agents\/([\w-]+)$/, async (req, id) => ({ agent: book.view(book.update(id, await readJson(req))) })],
     ['DELETE', /^\/api\/agents\/([\w-]+)$/, (req, id) => { council.removeAgent(id); return { ok: true }; }],
     ['POST', /^\/api\/agents\/([\w-]+)\/prepare$/, (req, id) => { book.need(id); later(book.prepare(id)); return { ok: true }; }],

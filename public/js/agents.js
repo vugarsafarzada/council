@@ -102,6 +102,60 @@ function mcpDialog(agent, server, onSaved) {
   const dialog = openDialog(form, { label: heading, cls: 'wide' });
 }
 
+/** A free name for a copy: "SFSE1" becomes "SFSE2", "Aysel" becomes "Aysel 2", always within 24 characters. */
+function copyName(name) {
+  const taken = new Set(activeAgents().map((a) => a.name.toLocaleLowerCase('az')));
+  const [, stem, digits] = name.match(/^(.*?)(\d+)$/) ?? [null, `${name} `, '1'];
+  for (let n = Number(digits) + 1; ; n++) {
+    const candidate = `${stem.slice(0, 24 - String(n).length)}${n}`;
+    if (!taken.has(candidate.toLocaleLowerCase('az'))) return candidate;
+  }
+}
+
+/** Asks what comes along with the copy, then makes it and opens its page. */
+async function duplicateDialog(agent) {
+  const lessons = await api('GET', `/lessons?agent=${agent.id}`).then((r) => r.lessons.length, () => 0);
+  const parts = [
+    ['temper', 'brain', {}],
+    ['engine', 'cpu', { engine: engineLabel(agent) }],
+    ['skills', 'library', { n: agent.skills.length }],
+    ['instructions', 'scroll-text', {}],
+    ['mcp', 'plug', { n: agent.mcp.length }],
+    ['avatar', 'image', {}],
+    ['lessons', 'graduation-cap', { n: lessons }],
+  ];
+  const empty = { skills: !agent.skills.length, instructions: !agent.instructions?.trim(), mcp: !agent.mcp.length, avatar: !agent.avatar, lessons: !lessons };
+  const boxes = new Map();
+  const rows = parts.map(([key, glyph, params]) => {
+    const box = h('input', { type: 'checkbox', checked: !empty[key], disabled: Boolean(empty[key]) });
+    boxes.set(key, box);
+    return h('label', { class: 'switch-row', dataset: { off: Boolean(empty[key]) } }, box, h('span', { class: 'switch' }),
+      h('span', { class: 'switch-text' }, h('b', {}, icon(glyph), ' ', t(`dup.${key}`)), h('small', {}, t(`dup.${key}_hint`, params))));
+  });
+  const name = h('input', { class: 'field', value: copyName(agent.name), maxlength: '24', id: 'dup-name', autocomplete: 'off', 'aria-label': t('agent_duplicate_name') });
+  const submit = h('button', { class: 'btn btn-strong' }, icon('copy'), t('agent_duplicate'));
+  const title = t('agent_duplicate_title', { name: agent.name });
+  const form = h('form', { onsubmit: async (e) => {
+    e.preventDefault();
+    submit.disabled = true;
+    try {
+      const { agent: made } = await api('POST', `/agents/${agent.id}/duplicate`, { name: name.value, parts: [...boxes].filter(([, b]) => b.checked).map(([k]) => k) });
+      putAgent(made);
+      dialog.close();
+      toast(t('agent_duplicated', { name: made.name }), 'check');
+      location.hash = `#/a/${made.id}`;
+    } catch (error) {
+      toast(error.message);
+      submit.disabled = false;
+    }
+  } }, h('span', { class: 'dialog-icon' }, icon('copy')), h('h2', {}, title), h('p', {}, t('agent_duplicate_text')),
+  h('label', { class: 'field-name', for: 'dup-name' }, t('agent_duplicate_name')), name,
+  h('div', { class: 'dup-parts' }, rows),
+  h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'btn', onclick: () => dialog.close() }, t('cancel')), submit));
+  const dialog = openDialog(form, { label: title, cls: 'wide' });
+  name.select();
+}
+
 export function agentView(id) {
   const now = () => state.agents.get(id);
   const testing = new Set();
@@ -242,6 +296,7 @@ export function agentView(id) {
   const el = h('section', { class: 'page' },
     h('header', { class: 'bar' }, h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('back'), title: t('back'), onclick: () => (history.length > 1 ? history.back() : location.assign('#/agents')) }, icon('arrow-left')),
       h('div', { class: 'bar-title' }, heading, status),
+      iconButton('copy', t('agent_duplicate'), () => duplicateDialog(now())),
       iconButton('trash-2', t('agent_delete'), async () => {
         if (!(await confirmDialog({ title: t('agent_delete_title', { name: now().name }), text: t('agent_delete_text'), action: t('agent_delete'), name: 'trash-2' }))) return;
         api('DELETE', `/agents/${id}`).then(() => { location.hash = '#/agents'; }, (e) => toast(e.message));
