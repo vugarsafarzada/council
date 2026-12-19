@@ -117,7 +117,12 @@ Press **Connect a folder** while creating a topic, or later in the panel on the 
 
 ### Progress log
 
-Everything that happens in a topic is written to `.council/logs/PROGRESS_LOG.log` in its folder: every message in full, what each member read, changed, created and deleted, every command with its exit code and the end of its output, the permissions you gave or refused, the steps the facilitator chose and the settings you changed. Each line starts with the date, the time, the topic and who did it.
+Everything that happens in a topic is written to `.council/logs` in its folder: every message in full, what each member read, changed, created and deleted, every command with its exit code and the end of its output, the permissions you gave or refused, the steps the facilitator chose and the settings you changed. Each line starts with the date, the time, the topic and who did it. Every topic has its own folder there (`INDEX.md` says which), and what was said is kept apart from what was done, one file a day:
+
+- `<topic>/conversation/YYYY-MM-DD.log`: messages, decisions, questions and answers, the files each message changed. Members search here before they ask a question.
+- `<topic>/activity/YYYY-MM-DD.log`: what members read and ran, commands with their output, permission requests.
+
+A single `PROGRESS_LOG.log` of an older version is split into this layout the first time it is written to, and kept in `.council/backup`.
 
 - Topics without a folder write the same log in the folder Council was started from (`COUNCIL_HOME` changes it).
 - The log only grows. Deleting or resetting a topic leaves it, and members cannot change or delete it, not even with a command.
@@ -144,7 +149,7 @@ Set these as environment variables, for example `PORT=4800 npm start`.
 | `COUNCIL_USER` | Your name, so it is not asked for |
 | `COUNCIL_DATA` | Folder for agents, topics and files, `data/` by default |
 | `COUNCIL_SKILLS` | Folder for skills, `skills/` by default |
-| `COUNCIL_HOME` | Where topics without a folder keep `.council/logs/PROGRESS_LOG.log`, the folder Council was started from by default |
+| `COUNCIL_HOME` | Where topics without a folder keep `.council/logs`, the folder Council was started from by default |
 | `COUNCIL_CLAUDE`, `COUNCIL_CODEX`, `COUNCIL_CHROME` | Paths to the programs, if they are not found |
 
 ## If something does not work

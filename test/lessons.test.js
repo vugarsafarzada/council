@@ -131,3 +131,33 @@ test('one turn can keep at most three lessons', async (t) => {
   await c.send('@Aysel dörd şey');
   assert.deepEqual(results.map((r) => r.error), [false, false, false, true]);
 });
+
+test('a lesson is changed only when the boss says so, the old one goes, and lessons show their id', async (t) => {
+  const results = [];
+  let system = '';
+  const c = await setup(t, async (name, prompt, options) => {
+    if (name !== 'Aysel') return pass;
+    system = options.system;
+    const latest = [...prompt.matchAll(/#(\d+) \[[^\]]+\] Vugar[^\n]*\n\s+([^\n]*)/g)].at(-1);
+    const old = system.match(/- \[id ([0-9a-f]{10}),[^\]]*\] Hər cavabda bir sual ver\./)?.[1];
+    if (/dəyiş/.test(latest[2])) {
+      results.push(await learn(options, { lesson: 'Sualları sonda bir yerdə ver.', kind: 'preference', scope: 'self', message: 0, replaces: old }));
+      results.push(await learn(options, { lesson: 'Sualları sonda bir yerdə ver.', kind: 'preference', scope: 'self', message: Number(latest[1]), replaces: 'abcdef0123' }));
+      results.push(await learn(options, { lesson: 'Sualları sonda bir yerdə ver.', kind: 'preference', scope: 'self', message: Number(latest[1]), replaces: old }));
+    }
+    return say('Oldu');
+  });
+  const id = c.agentId('Aysel');
+  await c.api('POST', '/api/lessons', { agentId: id, text: 'Hər cavabda bir sual ver.', kind: 'preference' });
+  await c.send('@Aysel salam');
+  assert.match(system, /Your own lessons:\n- \[id [0-9a-f]{10}, [^\]]*\] Hər cavabda bir sual ver\./);
+  assert.match(system, /contradicts one of them, do not record it/);
+  assert.match(system, /These are binding rules/);
+
+  await c.send('@Aysel o qaydanı dəyiş');
+  assert.deepEqual(results.map((r) => r.error), [true, true, false]);
+  assert.match(results[0].text, /only when Vugar told you/, 'the agent cannot change a lesson on its own');
+  assert.match(results[1].text, /no lesson with id/);
+  assert.match(results[2].text, /The old lesson "Hər cavabda bir sual ver\." is gone/);
+  assert.deepEqual((await c.api('GET', `/api/lessons?agent=${id}`)).lessons.map((l) => l.text), ['Sualları sonda bir yerdə ver.']);
+});

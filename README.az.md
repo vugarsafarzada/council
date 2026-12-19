@@ -100,7 +100,12 @@ Qovluqdakı `.council/learned` üzvlərin layihə haqqında öyrəndiklərini sa
 
 ### Gedişat jurnalı
 
-Topicdə baş verən hər şey qovluqdakı `.council/logs/PROGRESS_LOG.log` faylına yazılır: bütün mesajlar tam, hər üzvün nəyi oxuduğu, dəyişdiyi, yaratdığı və sildiyi, hər əmr çıxış kodu və nəticəsinin sonu ilə, verdiyiniz və ya vermədiyiniz icazələr, fasilitatorun seçdiyi addımlar və dəyişdiyiniz ayarlar. Hər sətir tarix, saat, topic və kimin etdiyi ilə başlayır.
+Topicdə baş verən hər şey qovluqdakı `.council/logs`-a yazılır: bütün mesajlar tam, hər üzvün nəyi oxuduğu, dəyişdiyi, yaratdığı və sildiyi, hər əmr çıxış kodu və nəticəsinin sonu ilə, verdiyiniz və ya vermədiyiniz icazələr, fasilitatorun seçdiyi addımlar və dəyişdiyiniz ayarlar. Hər sətir tarix, saat, topic və kimin etdiyi ilə başlayır. Hər topicin orada öz qovluğu var (hansının kimə aid olduğunu `INDEX.md` deyir), deyilənlər görülən işdən ayrı saxlanır, hər gün ayrı faylda:
+
+- `<topic>/conversation/YYYY-MM-DD.log`: mesajlar, qərarlar, suallar və cavablar, hər mesajın dəyişdiyi fayllar. Üzvlər sual verməzdən əvvəl burada axtarır.
+- `<topic>/activity/YYYY-MM-DD.log`: üzvlərin nəyi oxuduğu və işlətdiyi, əmrlər nəticələri ilə, icazə istəkləri.
+
+Köhnə versiyadan qalan tək `PROGRESS_LOG.log` ilk yazılışda bu quruluşa bölünür, özü isə `.council/backup`-da saxlanır.
 
 - Qovluğu olmayan topiclər eyni jurnalı Council-in işə salındığı qovluğa yazır (`COUNCIL_HOME` ilə dəyişmək olar).
 - Jurnal yalnız böyüyür. Topici silmək və ya sıfırlamaq ona toxunmur, üzvlər onu nə alətlə, nə də əmrlə dəyişə və silə bilmir.

@@ -336,12 +336,12 @@ test('everything said and done is written to the progress log of the folder, whi
     };
     return say('Vergini 20 etdim');
   });
-  const file = path.join(c.root, '.council', 'logs', 'PROGRESS_LOG.log');
+  const logs = path.join(c.root, '.council', 'logs');
   await c.send('@Aysel vergini dəyiş');
   assert.equal(r.log.error, true, 'agents cannot write the log');
   assert.equal(r.temp.error, false, 'temporary files of members go into .council');
   assert.match(r.tempRun.text, /Exit code 0/);
-  assert.ok(fs.existsSync(file), 'a command can clear the temporary files, but not the log');
+  assert.ok(fs.existsSync(path.join(logs, 'INDEX.md')), 'a command can clear the temporary files, but not the log');
   assert.ok(!fs.existsSync(path.join(c.root, '.council', 'work')));
   assert.match(fs.readFileSync(path.join(c.root, '.council', '.gitignore'), 'utf8'), /^\*$/m);
   assert.doesNotMatch((await (async () => r.read)()).text, /PROGRESS_LOG/);
@@ -352,14 +352,21 @@ test('everything said and done is written to the progress log of the folder, whi
   await c.api('POST', `/api/topics/${c.id}/reset`);
   await c.api('DELETE', `/api/topics/${c.id}`);
 
-  const log = fs.readFileSync(file, 'utf8');
+  const day = new Date().toLocaleDateString('sv');
+  const read = (dir, kind) => fs.readFileSync(path.join(dir, 'test', kind, `${day}.log`), 'utf8');
+  // Every topic has its own folder, what was said is apart from what was done.
+  assert.match(fs.readFileSync(path.join(logs, 'INDEX.md'), 'utf8'), /^- test \| [0-9a-f]{8} \| Mağaza$/m, 'the folder keeps its name when the topic is renamed');
+  const log = read(logs, 'conversation');
+  const activity = read(logs, 'activity');
   const line = (text) => new RegExp(`^\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d \\| [^|]+ \\| ${text}`, 'm');
   assert.match(log, line('Council \\| shop qovluğu qoşuldu'));
   assert.match(log, line('Vugar \\(istifadəçi\\) \\| mesaj #\\d+, kimə: Aysel\\n    @Aysel vergini dəyiş'));
-  assert.match(log, line('Aysel \\([^)]+\\) \\| oxuyur: src/price\\.js'));
-  assert.match(log, line('Aysel \\([^)]+\\) \\| dəyişir: src/price\\.js'));
-  assert.match(log, line('Aysel \\([^)]+\\) \\| əmr işlədir: echo salam'));
-  assert.match(log, line('Aysel \\([^)]+\\) \\| mesaj #\\d+\\n    Vergini 20 etdim\\n    Dəyişdi: src/price\\.js \\(\\+1 -1\\)\\n    Əmr: echo salam \\(çıxış kodu 0, [\\d.]+ san\\.\\)\\n      > salam'));
+  assert.match(activity, line('Aysel \\([^)]+\\) \\| oxuyur: src/price\\.js'));
+  assert.match(activity, line('Aysel \\([^)]+\\) \\| dəyişir: src/price\\.js'));
+  assert.match(activity, line('Aysel \\([^)]+\\) \\| əmr işlədir: echo salam'));
+  assert.doesNotMatch(log, /oxuyur: |əmr işlədir: |Əmr: /, 'reads and commands stay out of the conversation');
+  assert.match(log, line('Aysel \\([^)]+\\) \\| mesaj #\\d+\\n    Vergini 20 etdim\\n    Dəyişdi: src/price\\.js \\(\\+1 -1\\)\\n(?!    Əmr)'));
+  assert.match(activity, line('Aysel \\([^)]+\\) \\| mesaj #\\d+\\n    Əmr: echo salam \\(çıxış kodu 0, [\\d.]+ san\\.\\)\\n      > salam'));
   assert.match(log, line('Vugar \\(istifadəçi\\) \\| reaksiya: Razıyam, mesaj #\\d+'));
   assert.match(log, line('Vugar \\(istifadəçi\\) \\| topicin adını dəyişdi: Test → Mağaza'));
   assert.match(log, line('Vugar \\(istifadəçi\\) \\| ayarı dəyişdi: Müzakirə dərinliyi = Dərin'));
@@ -367,7 +374,7 @@ test('everything said and done is written to the progress log of the folder, whi
   assert.match(log, line('Vugar \\(istifadəçi\\) \\| topici sildi'));
   assert.doesNotMatch(log, /\u2014/);
   // What happened before the folder was connected is next to Council.
-  assert.match(fs.readFileSync(path.join(c.dir, '.council', 'logs', 'PROGRESS_LOG.log'), 'utf8'), /Vugar \(istifadəçi\) \| topic yaradıldı\n    Üzvlər: Aysel/);
+  assert.match(read(path.join(c.dir, '.council', 'logs'), 'conversation'), /Vugar \(istifadəçi\) \| topic yaradıldı\n    Üzvlər: Aysel/);
 });
 
 test('members read the project knowledge of their own specialty in .council/learned and grow it', async (t) => {
@@ -393,6 +400,7 @@ test('members read the project knowledge of their own specialty in .council/lear
   await c.send('@all başlayaq');
   const aysel = systems.Aysel;
   assert.match(aysel, /# Project knowledge: \.council\/learned/);
+  assert.match(aysel, /# The progress log: \.council\/logs\n[^]*conversation\/[^]*search the log for whether it was already asked or answered/);
   assert.match(aysel, / - GENERAL_RULES\.md \(for everyone\)/);
   assert.match(aysel, / - marketing\/ \(2 files\) : yours/);
   assert.match(aysel, / - backend\/ \(1 file\)\n/);
